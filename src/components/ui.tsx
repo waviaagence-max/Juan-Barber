@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react'
+import { MONTHS, STATUS_LABEL, STATUS_STYLE, WEEKDAYS_SHORT, addDays, weekdayOf } from '../lib/format'
+import type { BookingStatus } from '../lib/types'
+import { uploadMedia } from '../lib/supabase'
+
+export function BarberPole({ className = 'h-12 w-4' }: { className?: string }) {
+  return (
+    <span className={`relative inline-flex flex-col items-center ${className}`} aria-hidden>
+      <span className="h-[14%] w-[130%] rounded-t-full bg-gradient-to-b from-zinc-100 to-zinc-400" />
+      <span className="pole-stripes pole-anim w-full flex-1 rounded-sm shadow-inner" style={{ backgroundSize: '100% 56px' }} />
+      <span className="h-[14%] w-[130%] rounded-b-full bg-gradient-to-t from-zinc-100 to-zinc-400" />
+    </span>
+  )
+}
+
+export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+  const s = { sm: 'text-2xl', md: 'text-4xl', lg: 'text-6xl' }[size]
+  const pole = { sm: 'h-8 w-2.5', md: 'h-12 w-3.5', lg: 'h-20 w-5' }[size]
+  return (
+    <span className="inline-flex items-center gap-2 select-none">
+      <span className={`font-script leading-[0.85] -rotate-6 ${s}`}>
+        <span className="block text-white drop-shadow-[2px_2px_0_#C8102E]">Juan</span>
+        <span className="-mt-1 block pl-[0.4em] text-gold drop-shadow-[2px_2px_0_#000]">Barber</span>
+      </span>
+      <BarberPole className={pole} />
+    </span>
+  )
+}
+
+export function Spinner({ full = false, label }: { full?: boolean; label?: string }) {
+  const el = (
+    <div className="flex items-center justify-center gap-2 py-8 text-zinc-400">
+      <Loader2 className="h-5 w-5 animate-spin text-gold" />
+      {label && <span>{label}</span>}
+    </div>
+  )
+  return full ? <div className="flex min-h-screen items-center justify-center">{el}</div> : el
+}
+
+export function ErrorBox({ children }: { children: ReactNode }) {
+  return <div className="rounded-xl border border-barber-red/40 bg-barber-red/10 px-4 py-3 text-sm text-red-200">{children}</div>
+}
+
+export function SuccessBox({ children }: { children: ReactNode }) {
+  return <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{children}</div>
+}
+
+export function StatusBadge({ status }: { status: BookingStatus }) {
+  return <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>
+}
+
+export function Stepper({ steps, current }: { steps: string[]; current: number }) {
+  return (
+    <ol className="flex items-start justify-between">
+      {steps.map((label, i) => {
+        const done = i < current
+        const active = i === current
+        return (
+          <li key={label} className="relative flex flex-1 flex-col items-center">
+            {i > 0 && (
+              <span className={`absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2 ${i <= current ? 'bg-gold' : 'bg-zinc-700'}`} style={{ marginRight: '1rem' }} />
+            )}
+            <span
+              className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
+                done ? 'border-gold bg-gold text-ink' : active ? 'border-gold bg-gold text-ink shadow-gold' : 'border-zinc-600 bg-ink text-zinc-400'
+              }`}
+            >
+              {done ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
+            </span>
+            <span className={`mt-1.5 text-xs font-semibold ${active || done ? 'text-gold' : 'text-zinc-500'}`}>{label}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+export function MonthCalendar({
+  month,
+  onMonthChange,
+  selected,
+  onSelect,
+  isDisabled,
+  markers,
+  minMonth,
+  maxMonth,
+  today
+}: {
+  month: string
+  onMonthChange: (m: string) => void
+  selected?: string | null
+  onSelect: (day: string) => void
+  isDisabled?: (day: string) => boolean
+  markers?: Record<string, string[]>
+  minMonth?: string
+  maxMonth?: string
+  today: string
+}) {
+  const [y, m] = month.split('-').map(Number)
+  const first = `${month}-01`
+  const offset = (weekdayOf(first) + 6) % 7
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const cells: (string | null)[] = Array(offset).fill(null)
+  for (let d = 0; d < daysInMonth; d++) cells.push(addDays(first, d))
+  while (cells.length % 7) cells.push(null)
+  const shift = (n: number) => {
+    const dt = new Date(Date.UTC(y, m - 1 + n, 1))
+    onMonthChange(dt.toISOString().slice(0, 7))
+  }
+  const canPrev = !minMonth || month > minMonth
+  const canNext = !maxMonth || month < maxMonth
+  return (
+    <div className="card p-3">
+      <div className="mb-2 flex items-center justify-between px-1">
+        <button type="button" className="rounded-full p-2 hover:bg-ink-600 disabled:opacity-30" disabled={!canPrev} onClick={() => shift(-1)} aria-label="Mes anterior">
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <span className="font-bold">
+          {MONTHS[m - 1]} {y}
+        </span>
+        <button type="button" className="rounded-full p-2 hover:bg-ink-600 disabled:opacity-30" disabled={!canNext} onClick={() => shift(1)} aria-label="Mes siguiente">
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-zinc-500">
+        {WEEKDAYS_SHORT.map((d) => (
+          <span key={d} className="py-1">
+            {d}
+          </span>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((day, i) => {
+          if (!day) return <span key={i} />
+          const disabled = isDisabled?.(day) ?? false
+          const isSel = selected === day
+          const isToday = day === today
+          return (
+            <button
+              key={day}
+              type="button"
+              disabled={disabled}
+              onClick={() => onSelect(day)}
+              className={`relative mx-auto flex h-10 w-10 flex-col items-center justify-center rounded-full text-sm font-semibold transition ${
+                isSel ? 'bg-gold text-ink shadow-gold' : isToday ? 'ring-1 ring-gold/70 text-gold' : 'hover:bg-ink-600'
+              } ${disabled ? 'cursor-not-allowed text-zinc-700 hover:bg-transparent' : ''}`}
+            >
+              {Number(day.slice(8))}
+              {markers?.[day] && (
+                <span className="absolute bottom-1 flex gap-0.5">
+                  {markers[day].slice(0, 3).map((c, k) => (
+                    <span key={k} className={`h-1 w-1 rounded-full ${isSel ? 'bg-ink' : c}`} />
+                  ))}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [open])
+  if (!open) return null
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div
+        className="pb-safe max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-ink-800 sm:max-w-lg sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/5 bg-ink-800 px-5 py-4">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button onClick={onClose} className="rounded-full p-2 hover:bg-ink-600" aria-label="Cerrar">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="p-5">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+export function ImageInput({ value, onChange, folder }: { value: string | null; onChange: (url: string | null) => void; folder: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const pick = async (file?: File) => {
+    if (!file) return
+    setBusy(true)
+    setErr(null)
+    try {
+      onChange(await uploadMedia(file, folder))
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Error al subir la imagen')
+    } finally {
+      setBusy(false)
+      if (ref.current) ref.current.value = ''
+    }
+  }
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-ink-700">
+          {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6 text-zinc-500" />}
+        </div>
+        <div className="flex flex-col gap-2">
+          <button type="button" className="btn-ghost py-2 text-sm" onClick={() => ref.current?.click()} disabled={busy}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            {value ? 'Cambiar imagen' : 'Subir imagen'}
+          </button>
+          {value && (
+            <button type="button" className="text-left text-sm text-zinc-400 underline" onClick={() => onChange(null)}>
+              Quitar imagen
+            </button>
+          )}
+        </div>
+      </div>
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      {err && <p className="mt-2 text-sm text-red-300">{err}</p>}
+    </div>
+  )
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-gold' : 'bg-zinc-700'}`}
+    >
+      <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+    </button>
+  )
+}
+
+export function WhatsAppIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.43 9.43 0 0 1-1.44-5.02c0-5.2 4.24-9.44 9.45-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.76 6.68c0 5.21-4.24 9.44-9.45 9.44m8.04-17.48A11.3 11.3 0 0 0 12.05.7C5.78.7.68 5.8.68 12.06c0 2 .52 3.96 1.52 5.68L.58 23.7l6.1-1.6a11.33 11.33 0 0 0 5.37 1.37h.01c6.27 0 11.37-5.1 11.37-11.37 0-3.04-1.18-5.89-3.33-8.04" />
+    </svg>
+  )
+}

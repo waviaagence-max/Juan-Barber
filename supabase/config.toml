@@ -1,0 +1,21 @@
+project_id = "juan-barber"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+enable_signup = false
+
+[functions.create-booking]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
