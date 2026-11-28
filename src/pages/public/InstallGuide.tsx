@@ -24,21 +24,21 @@ export default function InstallGuide() {
           <Logo size="sm" />
           <span className="w-10" />
         </div>
-        <h1 className="mt-6 font-display text-5xl tracking-wide">Instalar en iPhone</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-tight">Instalar en iPhone</h1>
         <p className="mt-2 text-zinc-400">Instala el panel de Juan Barber como app para recibir avisos de nuevas citas.</p>
         {installed && <p className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-300">Ya estás usando la app instalada.</p>}
         {!installed && !isIOS() && (
-          <p className="mt-4 rounded-xl bg-gold/10 p-3 text-sm text-gold">
+          <p className="mt-4 rounded-xl bg-accent/10 p-3 text-sm text-accent">
             En Android (Chrome) usa el menú ⋮ → «Instalar aplicación». En escritorio, el icono de instalar de la barra de direcciones.
           </p>
         )}
         <ol className="mt-6 space-y-3">
           {steps.map((s, i) => (
             <li key={s.title} className="card flex gap-4 p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold font-bold text-ink">{i + 1}</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-white">{i + 1}</span>
               <div>
                 <p className="flex items-center gap-2 font-bold">
-                  <s.icon className="h-4 w-4 text-gold" /> {s.title}
+                  <s.icon className="h-4 w-4 text-accent" /> {s.title}
                 </p>
                 <p className="mt-1 text-sm text-zinc-400">{s.text}</p>
               </div>

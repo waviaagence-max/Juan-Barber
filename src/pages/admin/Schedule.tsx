@@ -134,7 +134,7 @@ export default function Schedule() {
             )
           })}
         </div>
-        <button className="btn-gold mt-4 w-full" onClick={saveHours}>
+        <button className="btn-primary mt-4 w-full" onClick={saveHours}>
           Guardar horario
         </button>
       </section>
@@ -219,7 +219,7 @@ export default function Schedule() {
           </span>
           <Toggle checked={rules.auto_confirm} onChange={(v) => setRules({ ...rules, auto_confirm: v })} />
         </div>
-        <button className="btn-gold mt-4 w-full" onClick={saveRules}>
+        <button className="btn-primary mt-4 w-full" onClick={saveRules}>
           Guardar reglas
         </button>
       </section>
@@ -251,7 +251,7 @@ export default function Schedule() {
               <label className="label">Nombre (opcional)</label>
               <input className="input" value={breakForm.label} onChange={(e) => setBreakForm({ ...breakForm, label: e.target.value })} placeholder="Comida" />
             </div>
-            <button className="btn-gold w-full" onClick={addBreak}>
+            <button className="btn-primary w-full" onClick={addBreak}>
               Añadir descanso
             </button>
           </div>
@@ -304,7 +304,7 @@ export default function Schedule() {
               <label className="label">Motivo (opcional)</label>
               <input className="input" value={blockForm.reason} onChange={(e) => setBlockForm({ ...blockForm, reason: e.target.value })} />
             </div>
-            <button className="btn-gold w-full" onClick={addBlock}>
+            <button className="btn-primary w-full" onClick={addBlock}>
               Añadir
             </button>
           </div>

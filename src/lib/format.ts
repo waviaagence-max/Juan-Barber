@@ -118,7 +118,7 @@ export const STATUS_LABEL: Record<BookingStatus, string> = {
 }
 
 export const STATUS_STYLE: Record<BookingStatus, string> = {
-  pending: 'bg-gold/15 text-gold border-gold/40',
+  pending: 'bg-accent/15 text-accent border-accent/40',
   confirmed: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40',
   completed: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
   cancelled: 'bg-barber-red/15 text-red-300 border-barber-red/40',
@@ -126,7 +126,7 @@ export const STATUS_STYLE: Record<BookingStatus, string> = {
 }
 
 export const STATUS_DOT: Record<BookingStatus, string> = {
-  pending: 'bg-gold',
+  pending: 'bg-accent',
   confirmed: 'bg-emerald-400',
   completed: 'bg-sky-400',
   cancelled: 'bg-barber-red',

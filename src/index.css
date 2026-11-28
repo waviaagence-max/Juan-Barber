@@ -8,25 +8,30 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-ink text-bone font-sans;
+    @apply bg-ink font-sans text-bone;
     overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
   }
   input,
   select,
   textarea {
     font-size: 16px;
   }
+  .font-display {
+    font-weight: 800;
+    letter-spacing: -0.02em !important;
+  }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-bold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[15px] font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
   }
-  .btn-gold {
-    @apply btn bg-gold text-ink shadow-gold hover:bg-gold-400;
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-600;
   }
   .btn-outline {
-    @apply btn border border-gold/70 text-gold hover:bg-gold/10;
+    @apply btn border border-white/15 text-bone hover:bg-white/5;
   }
   .btn-ghost {
     @apply btn bg-ink-700 text-bone hover:bg-ink-600;
@@ -35,22 +40,22 @@
     @apply btn bg-barber-red/90 text-white hover:bg-barber-red;
   }
   .card {
-    @apply rounded-2xl border border-white/[0.07] bg-ink-800;
+    @apply rounded-2xl border border-white/[0.06] bg-ink-800;
   }
   .input {
-    @apply w-full rounded-xl border border-white/10 bg-ink-700 px-4 py-3 text-bone placeholder:text-zinc-500 outline-none focus:border-gold/70 focus:ring-2 focus:ring-gold/20;
+    @apply w-full rounded-xl border border-white/10 bg-ink-700 px-4 py-3 text-bone outline-none placeholder:text-zinc-500 focus:border-accent focus:ring-2 focus:ring-accent/25;
   }
   .label {
-    @apply mb-1.5 block text-sm font-semibold text-zinc-300;
+    @apply mb-1.5 block text-sm font-medium text-zinc-400;
   }
   .chip {
-    @apply rounded-xl border border-white/10 bg-ink-700 px-3 py-2.5 text-center font-semibold transition;
+    @apply rounded-xl border border-white/[0.06] bg-ink-700 px-3 py-2.5 text-center text-[15px] font-medium tabular-nums transition;
   }
   .chip-active {
-    @apply border-gold bg-gold/15 text-gold;
+    @apply border-accent bg-accent text-white;
   }
   .section-title {
-    @apply font-display text-4xl tracking-wide text-bone sm:text-5xl;
+    @apply text-3xl font-bold text-bone;
   }
   .pole-stripes {
     background: repeating-linear-gradient(-45deg, #c8102e 0 10px, #ffffff 10px 20px, #1f4ea8 20px 30px, #ffffff 30px 40px);
@@ -80,13 +85,4 @@
 }
 .pole-anim {
   animation: pole 2.2s linear infinite;
-}
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
 }

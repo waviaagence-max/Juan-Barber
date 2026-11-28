@@ -4,7 +4,8 @@ import { Bell, BellOff, ChevronRight, Clock, Globe, ImagePlus, KeyRound, Loader2
 import { supabase, uploadMedia } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useAuth } from '../../hooks/useAuth'
-import { ErrorBox, ImageInput, Sheet, Spinner, SuccessBox, Toggle } from '../../components/ui'
+import { ErrorBox, ImageInput, Sheet, Spinner, SuccessBox, Toggle, WhatsAppIcon } from '../../components/ui'
+import { DEFAULT_REMINDER, reminderText } from '../../lib/reminders'
 import { PageHeader } from './AdminLayout'
 import { disablePush, enablePush, getPushState, sendTestEmail, sendTestPush, type PushState } from '../../lib/push'
 import type { GalleryImage, Settings } from '../../lib/types'
@@ -76,23 +77,23 @@ export default function More() {
 
       <section className="card p-4">
         <h2 className="mb-1 flex items-center gap-2 font-bold">
-          <Bell className="h-5 w-5 text-gold" /> Notificaciones push
+          <Bell className="h-5 w-5 text-accent" /> Notificaciones push
         </h2>
         <p className="text-sm text-zinc-400">{pushState ? PUSH_TEXT[pushState] : 'Comprobando…'}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {pushState === 'needs-install' && (
-            <Link to="/instalar" className="btn-gold py-2.5 text-sm">
+            <Link to="/instalar" className="btn-primary py-2.5 text-sm">
               <Smartphone className="h-4 w-4" /> Cómo instalar
             </Link>
           )}
           {(pushState === 'default' || pushState === 'granted') && (
-            <button className="btn-gold py-2.5 text-sm" disabled={busy === 'push'} onClick={() => run('push', async () => { await enablePush(); await sendTestPush() }, 'Notificaciones activadas. Deberías recibir un aviso de prueba.')}>
+            <button className="btn-primary py-2.5 text-sm" disabled={busy === 'push'} onClick={() => run('push', async () => { await enablePush(); await sendTestPush() }, 'Notificaciones activadas. Deberías recibir un aviso de prueba.')}>
               {busy === 'push' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />} Activar notificaciones
             </button>
           )}
           {pushState === 'subscribed' && (
             <>
-              <button className="btn-gold py-2.5 text-sm" disabled={busy === 'test'} onClick={() => run('test', sendTestPush, 'Notificación de prueba enviada')}>
+              <button className="btn-primary py-2.5 text-sm" disabled={busy === 'test'} onClick={() => run('test', sendTestPush, 'Notificación de prueba enviada')}>
                 {busy === 'test' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />} Enviar prueba
               </button>
               <button className="btn-ghost py-2.5 text-sm" disabled={busy === 'off'} onClick={() => run('off', disablePush, 'Notificaciones desactivadas en este dispositivo')}>
@@ -105,7 +106,7 @@ export default function More() {
 
       <section className="card mt-4 p-4">
         <h2 className="mb-1 flex items-center gap-2 font-bold">
-          <Mail className="h-5 w-5 text-gold" /> Avisos por email
+          <Mail className="h-5 w-5 text-accent" /> Avisos por email
         </h2>
         <p className="text-sm text-zinc-400">Se envía email si no hay ningún dispositivo con push activo, o siempre si activas la opción.</p>
         <input className="input mt-3" type="email" placeholder="tu@email.com" value={email.notify_email} onChange={(e) => setEmail({ ...email, notify_email: e.target.value })} />
@@ -114,7 +115,7 @@ export default function More() {
           <Toggle checked={email.email_notifications} onChange={(v) => setEmail({ ...email, email_notifications: v })} />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button className="btn-gold py-2.5 text-sm" disabled={busy === 'email'} onClick={saveEmail}>
+          <button className="btn-primary py-2.5 text-sm" disabled={busy === 'email'} onClick={saveEmail}>
             Guardar
           </button>
           <button className="btn-ghost py-2.5 text-sm" disabled={busy === 'temail' || !settings.data?.notify_email} onClick={() => run('temail', sendTestEmail, 'Email de prueba enviado')}>
@@ -122,6 +123,8 @@ export default function More() {
           </button>
         </div>
       </section>
+
+      <ReminderTemplate settings={settings.data} onSaved={() => { settings.reload(); setMsg({ ok: true, text: 'Mensaje de recordatorio guardado' }) }} />
 
       <div className="card mt-4 divide-y divide-white/5 overflow-hidden">
         {[
@@ -133,7 +136,7 @@ export default function More() {
           { icon: KeyRound, label: 'Cambiar contraseña', onClick: () => setPanel('password') }
         ].map((i) => (
           <button key={i.label} onClick={i.onClick} className="flex w-full items-center gap-3 p-4 text-left hover:bg-ink-700">
-            <i.icon className="h-5 w-5 text-gold" />
+            <i.icon className="h-5 w-5 text-accent" />
             <span className="flex-1 font-semibold">{i.label}</span>
             <ChevronRight className="h-4 w-4 text-zinc-500" />
           </button>
@@ -204,7 +207,7 @@ function BusinessForm({ settings, onSaved }: { settings: Settings; onSaved: () =
       {field('maps_url', 'Enlace de Google Maps', { type: 'url' })}
       {field('instagram', 'Instagram (usuario)')}
       {err && <ErrorBox>{err}</ErrorBox>}
-      <button className="btn-gold w-full" disabled={saving} onClick={save}>
+      <button className="btn-primary w-full" disabled={saving} onClick={save}>
         Guardar
       </button>
     </div>
@@ -243,7 +246,7 @@ function GalleryManager() {
   }
   return (
     <div>
-      <label className="btn-gold w-full cursor-pointer">
+      <label className="btn-primary w-full cursor-pointer">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} Subir fotos
         <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => add(e.target.files)} />
       </label>
@@ -287,9 +290,43 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
       <input className="input" type="password" autoComplete="new-password" placeholder="Nueva contraseña" value={p1} onChange={(e) => setP1(e.target.value)} />
       <input className="input" type="password" autoComplete="new-password" placeholder="Repite la contraseña" value={p2} onChange={(e) => setP2(e.target.value)} />
       {err && <ErrorBox>{err}</ErrorBox>}
-      <button className="btn-gold w-full" onClick={save}>
+      <button className="btn-primary w-full" onClick={save}>
         Guardar
       </button>
     </div>
+  )
+}
+
+function ReminderTemplate({ settings, onSaved }: { settings: Settings | null; onSaved: () => void }) {
+  const [text, setText] = useState('')
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    if (settings) setText(settings.reminder_template || DEFAULT_REMINDER)
+  }, [settings])
+  if (!settings) return null
+  const preview = reminderText(text, { customer_name: 'Carlos', service_name: 'Fade', starts_at: new Date(Date.now() + 86400000).toISOString() }, settings.timezone)
+  const save = async () => {
+    setSaving(true)
+    const { error } = await supabase.from('business_settings').update({ reminder_template: text.trim() || DEFAULT_REMINDER }).eq('id', settings.id)
+    setSaving(false)
+    if (!error) onSaved()
+  }
+  return (
+    <section className="card mt-4 p-4">
+      <h2 className="mb-1 flex items-center gap-2 font-semibold">
+        <WhatsAppIcon className="h-5 w-5 text-emerald-400" /> Recordatorios por WhatsApp
+      </h2>
+      <p className="text-sm text-zinc-400">
+        Mensaje que se abre en WhatsApp al pulsar «Enviar recordatorio». Puedes usar {'{nombre}'}, {'{servicio}'}, {'{fecha}'} y {'{hora}'}.
+      </p>
+      <textarea className="input mt-3 min-h-[120px]" value={text} onChange={(e) => setText(e.target.value)} maxLength={600} />
+      <p className="mt-2 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-100">
+        <span className="mb-1 block text-xs text-emerald-400">Vista previa</span>
+        {preview}
+      </p>
+      <button className="btn-primary mt-3 w-full" disabled={saving} onClick={save}>
+        Guardar mensaje
+      </button>
+    </section>
   )
 }

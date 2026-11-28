@@ -31,7 +31,7 @@ function NotConfigured() {
   return (
     <div className="flex min-h-screen items-center justify-center p-6 text-center">
       <div className="card max-w-md p-6">
-        <h1 className="font-display text-3xl text-gold">Falta configuración</h1>
+        <h1 className="font-display text-3xl text-accent">Falta configuración</h1>
         <p className="mt-3 text-zinc-300">
           Define <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>.env</code> (local) o en las
           variables del repositorio (GitHub Actions). Consulta el README.

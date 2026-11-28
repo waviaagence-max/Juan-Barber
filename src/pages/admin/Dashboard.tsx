@@ -1,39 +1,71 @@
-import { Link } from 'react-router-dom'
-import { Bell, CalendarDays, Check, ChevronRight, TrendingUp } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, Euro, MessageCircle, MoreVertical, UserCheck, Users, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
-import { ErrorBox, Spinner, StatusBadge } from '../../components/ui'
-import { STATUS_DOT, addDays, dayKey, dayRangeUtc, euros, fmtDayLabel, fmtTime, startOfWeek, todayKey } from '../../lib/format'
-import type { Booking } from '../../lib/types'
+import { ErrorBox, Spinner, WhatsAppIcon } from '../../components/ui'
+import { PageHeader } from './AdminLayout'
+import { STATUS_LABEL, addDays, dayKey, dayRangeUtc, euros, fmtTime, todayKey } from '../../lib/format'
+import { markReminderSent, reminderLink } from '../../lib/reminders'
+import type { Booking, BookingStatus } from '../../lib/types'
 
-function greeting() {
-  const h = new Date().getHours()
-  return h < 13 ? 'Buenos días, Juan' : h < 21 ? 'Buenas tardes, Juan' : 'Buenas noches, Juan'
+const PILL: Record<BookingStatus, string> = {
+  pending: 'bg-accent/15 text-accent-300',
+  confirmed: 'bg-emerald-500/15 text-emerald-300',
+  completed: 'bg-zinc-500/20 text-zinc-300',
+  cancelled: 'bg-barber-red/15 text-red-300',
+  no_show: 'bg-zinc-500/20 text-zinc-400'
+}
+
+function initials(name: string) {
+  return name
+    .split(' ')
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+}
+
+function Trend({ cur, prev, suffix = '%' }: { cur: number; prev: number; suffix?: string }) {
+  if (prev === 0 && cur === 0) return <span className="text-xs text-zinc-500">—</span>
+  const pct = prev === 0 ? 100 : Math.round(((cur - prev) / prev) * 100)
+  const up = pct >= 0
+  return (
+    <span className={`flex items-center gap-0.5 text-xs font-medium ${up ? 'text-emerald-400' : 'text-red-400'}`}>
+      {up ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+      {up ? '+' : ''}
+      {pct}
+      {suffix}
+    </span>
+  )
 }
 
 export default function Dashboard() {
-  const { tz } = useSettings()
+  const navigate = useNavigate()
+  const { tz, data: settings } = useSettings()
   const today = todayKey(tz)
-  const weekStart = startOfWeek(today)
+  const [range, setRange] = useState(30)
+  const [menu, setMenu] = useState<string | null>(null)
+
   const { data, loading, error, reload } = useAsync(async () => {
-    const week = dayRangeUtc(weekStart, addDays(weekStart, 7), tz)
-    const [weekRes, upcomingRes, pendingRes] = await Promise.all([
-      supabase.from('bookings').select('*').gte('starts_at', week.from).lt('starts_at', week.to).order('starts_at'),
-      supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('ends_at', new Date().toISOString()).order('starts_at').limit(1),
-      supabase.from('bookings').select('*').eq('status', 'pending').gte('starts_at', new Date().toISOString()).order('starts_at').limit(20)
+    const cur = dayRangeUtc(addDays(today, -range + 1), addDays(today, 1), tz)
+    const prev = dayRangeUtc(addDays(today, -2 * range + 1), addDays(today, -range + 1), tz)
+    const tomorrow = dayRangeUtc(addDays(today, 1), addDays(today, 2), tz)
+    const [c, p, up, tm] = await Promise.all([
+      supabase.from('bookings').select('*').gte('starts_at', cur.from).lt('starts_at', cur.to),
+      supabase.from('bookings').select('*').gte('starts_at', prev.from).lt('starts_at', prev.to),
+      supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('ends_at', new Date().toISOString()).order('starts_at').limit(6),
+      supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('starts_at', tomorrow.from).lt('starts_at', tomorrow.to).order('starts_at')
     ])
-    return {
-      week: unwrap(weekRes) as Booking[],
-      next: (unwrap(upcomingRes) as Booking[])[0] ?? null,
-      pending: unwrap(pendingRes) as Booking[]
-    }
-  }, [tz, weekStart])
+    return { cur: unwrap(c) as Booking[], prev: unwrap(p) as Booking[], upcoming: unwrap(up) as Booking[], tomorrow: unwrap(tm) as Booking[] }
+  }, [tz, today, range])
 
   useBookingsRealtime(reload)
 
-  const confirm = async (id: string) => {
-    await supabase.from('bookings').update({ status: 'confirmed' }).eq('id', id)
+  const setStatus = async (id: string, status: BookingStatus) => {
+    setMenu(null)
+    await supabase.from('bookings').update({ status }).eq('id', id)
     reload()
   }
 
@@ -41,146 +73,150 @@ export default function Dashboard() {
   if (error) return <ErrorBox>{error}</ErrorBox>
   if (!data) return null
 
-  const todays = data.week.filter((b) => dayKey(b.starts_at, tz) === today && b.status !== 'cancelled')
-  const active = data.week.filter((b) => b.status !== 'cancelled')
-  const counts = {
-    pending: active.filter((b) => b.status === 'pending').length,
-    confirmed: active.filter((b) => b.status === 'confirmed').length,
-    completed: active.filter((b) => b.status === 'completed').length,
-    no_show: active.filter((b) => b.status === 'no_show').length
+  const stats = (list: Booking[]) => {
+    const valid = list.filter((b) => b.status !== 'cancelled')
+    const done = list.filter((b) => b.status === 'completed').length
+    const noShow = list.filter((b) => b.status === 'no_show').length
+    return {
+      bookings: valid.length,
+      clients: new Set(valid.map((b) => b.customer_phone)).size,
+      attendance: done + noShow ? Math.round((done / (done + noShow)) * 100) : 0,
+      revenue: list.filter((b) => b.status === 'completed' || b.status === 'confirmed').reduce((s, b) => s + b.price_cents, 0)
+    }
   }
-  const total = counts.pending + counts.confirmed + counts.completed || 1
-  const revenue = data.week.filter((b) => ['confirmed', 'completed', 'pending'].includes(b.status)).reduce((s, b) => s + b.price_cents, 0)
-  const segs = [
-    { k: 'confirmed', v: counts.confirmed, c: '#34d399' },
-    { k: 'pending', v: counts.pending, c: '#F4B41A' },
-    { k: 'completed', v: counts.completed, c: '#38bdf8' }
+  const cur = stats(data.cur)
+  const prev = stats(data.prev)
+
+  const kpis = [
+    { icon: CalendarDays, value: String(cur.bookings), label: 'Reservas totales', trend: <Trend cur={cur.bookings} prev={prev.bookings} /> },
+    { icon: Users, value: String(cur.clients), label: 'Clientes únicos', trend: <Trend cur={cur.clients} prev={prev.clients} /> },
+    { icon: UserCheck, value: cur.attendance ? `${cur.attendance}%` : '—', label: 'Asistencia', trend: <Trend cur={cur.attendance} prev={prev.attendance} suffix=" pts" /> },
+    { icon: Euro, value: euros(cur.revenue), label: 'Ingresos', trend: <Trend cur={cur.revenue} prev={prev.revenue} /> }
   ]
-  let acc = 0
-  const gradient = segs
-    .map((s) => {
-      const start = (acc / total) * 360
-      acc += s.v
-      return `${s.c} ${start}deg ${(acc / total) * 360}deg`
-    })
-    .join(', ')
+
+  const whenLabel = (b: Booking) => {
+    const d = dayKey(b.starts_at, tz)
+    const name = d === today ? 'Hoy' : d === addDays(today, 1) ? 'Mañana' : new Intl.DateTimeFormat('es-ES', { timeZone: tz, weekday: 'short', day: 'numeric' }).format(new Date(b.starts_at))
+    return `${name} · ${fmtTime(b.starts_at, tz)}`
+  }
+
+  const pendingReminders = data.tomorrow.filter((b) => !b.reminder_sent_at)
 
   return (
     <div>
-      <div className="relative mb-4 overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-br from-ink-700 via-ink-800 to-ink p-5">
-        <div className="pole-stripes absolute -right-10 top-0 h-full w-6 rotate-12 opacity-40" />
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">{greeting()}</p>
-        <h1 className="mt-1 font-display text-4xl leading-none tracking-wide sm:text-5xl">{fmtDayLabel(today)}</h1>
-        {data.next ? (
-          <Link to={`/admin/citas/${data.next.id}`} className="mt-5 flex items-center gap-4 rounded-2xl bg-black/30 p-3 ring-1 ring-white/10 backdrop-blur">
-            <span className="flex h-14 w-16 flex-col items-center justify-center rounded-xl bg-gold text-ink">
-              <span className="text-[10px] font-bold uppercase">{dayKey(data.next.starts_at, tz) === today ? 'Hoy' : fmtDayLabel(dayKey(data.next.starts_at, tz)).slice(0, 3)}</span>
-              <span className="font-display text-2xl leading-none">{fmtTime(data.next.starts_at, tz)}</span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs uppercase tracking-wider text-zinc-400">Próxima cita</span>
-              <span className="block truncate text-lg font-bold">{data.next.customer_name}</span>
-              <span className="block truncate text-sm text-zinc-400">{data.next.service_name}</span>
-            </span>
-            <ChevronRight className="h-5 w-5 text-gold" />
-          </Link>
-        ) : (
-          <p className="mt-4 text-sm text-zinc-400">No tienes citas próximas.</p>
-        )}
-      </div>
+      <PageHeader
+        title="Dashboard"
+        subtitle="Resumen general de tu negocio"
+        action={
+          <select value={range} onChange={(e) => setRange(Number(e.target.value))} className="rounded-xl border border-white/10 bg-ink-800 px-3 py-2 text-sm text-bone outline-none">
+            <option value={7}>Últimos 7 días</option>
+            <option value={30}>Últimos 30 días</option>
+            <option value={90}>Últimos 90 días</option>
+          </select>
+        }
+      />
 
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { icon: CalendarDays, label: 'Hoy', value: String(todays.length), sub: 'citas', to: '/admin/calendario?vista=day' },
-          { icon: Bell, label: 'Pendientes', value: String(data.pending.length), sub: 'por confirmar', to: '/admin/calendario' },
-          { icon: TrendingUp, label: 'Semana', value: String(active.length), sub: 'reservas', to: '/admin/calendario?vista=week' }
-        ].map((k) => (
-          <Link key={k.label} to={k.to} className="card flex flex-col p-3.5 transition hover:border-gold/30">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/10 text-gold">
-              <k.icon className="h-[18px] w-[18px]" />
-            </span>
-            <span className="mt-3 font-display text-4xl leading-none">{k.value}</span>
-            <span className="mt-1 text-xs text-zinc-400">{k.label} · {k.sub}</span>
-          </Link>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {kpis.map((k) => (
+          <div key={k.label} className="card p-4">
+            <div className="flex items-start justify-between">
+              <k.icon className="h-6 w-6 text-accent" strokeWidth={1.8} />
+              {k.trend}
+            </div>
+            <p className="mt-3 text-[28px] font-bold leading-none tracking-tight">{k.value}</p>
+            <p className="mt-1.5 text-sm text-zinc-400">{k.label}</p>
+          </div>
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div className="card p-4">
-          <h2 className="mb-3 font-bold">Estado de citas · semana</h2>
-          <div className="flex items-center gap-6">
-            <div className="relative h-28 w-28 shrink-0 rounded-full" style={{ background: active.length ? `conic-gradient(${gradient})` : '#26262B' }}>
-              <div className="absolute inset-5 rounded-full bg-ink-800" />
-            </div>
-            <ul className="flex-1 space-y-2 text-sm">
-              {([['confirmed', 'Confirmadas'], ['pending', 'Pendientes'], ['completed', 'Completadas'], ['no_show', 'No presentadas']] as const).map(([k, l]) => (
-                <li key={k} className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[k]}`} /> {l}
-                  </span>
-                  <span className="font-bold">{counts[k]}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="card flex items-center justify-between border-gold/30 bg-gradient-to-br from-gold/10 to-transparent p-5">
-          <div>
-            <p className="text-sm text-gold">Ingresos estimados · semana</p>
-            <p className="font-display text-5xl">{euros(revenue)}</p>
-            <p className="text-xs text-zinc-500">Pendientes, confirmadas y completadas</p>
-          </div>
-          <TrendingUp className="h-10 w-10 text-gold" />
-        </div>
-      </div>
-
-      {data.pending.length > 0 && (
-        <section className="mt-6">
-          <h2 className="mb-2 flex items-center gap-2 font-bold">
-            <Bell className="h-4 w-4 text-gold" /> Pendientes de confirmar ({data.pending.length})
-          </h2>
-          <div className="space-y-2">
-            {data.pending.map((b) => (
-              <div key={b.id} className="card flex items-center gap-3 p-3">
-                <Link to={`/admin/citas/${b.id}`} className="flex-1">
-                  <p className="font-semibold">{b.customer_name}</p>
-                  <p className="text-sm text-zinc-400">
-                    {fmtDayLabel(dayKey(b.starts_at, tz))} · {fmtTime(b.starts_at, tz)} · {b.service_name}
-                  </p>
-                </Link>
-                <button onClick={() => confirm(b.id)} className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300" aria-label="Confirmar">
-                  <Check className="h-5 w-5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mt-6">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-bold">Citas de hoy ({todays.length})</h2>
-          <Link to="/admin/calendario" className="text-sm text-gold">
-            Ver calendario →
+      <section className="card mt-4 overflow-visible">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3.5">
+          <h2 className="text-[17px] font-semibold">Próximas reservas</h2>
+          <Link to="/admin/calendario" className="flex items-center gap-1 text-sm font-medium text-accent">
+            Ver todas <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        {todays.length === 0 ? (
-          <p className="card p-4 text-center text-zinc-400">No hay citas para hoy.</p>
-        ) : (
-          <div className="card divide-y divide-white/5">
-            {todays.map((b) => (
-              <Link key={b.id} to={`/admin/citas/${b.id}`} className="flex items-center gap-3 p-3 hover:bg-ink-700">
-                <span className="w-14 font-display text-2xl text-gold">{fmtTime(b.starts_at, tz)}</span>
-                <span className="flex-1">
-                  <span className="block font-semibold">{b.service_name}</span>
-                  <span className="block text-sm text-zinc-400">{b.customer_name}</span>
+        {data.upcoming.length === 0 && <p className="px-4 py-6 text-center text-sm text-zinc-500">No hay reservas próximas.</p>}
+        <ul className="divide-y divide-white/[0.06]">
+          {data.upcoming.map((b) => (
+            <li key={b.id} className="relative flex items-center gap-3 px-4 py-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-600 text-sm font-semibold text-zinc-300">{initials(b.customer_name)}</span>
+              <button onClick={() => navigate(`/admin/citas/${b.id}`)} className="min-w-0 flex-1 text-left">
+                <span className="block truncate font-medium">{b.customer_name}</span>
+                <span className="block truncate text-sm text-zinc-400">
+                  {whenLabel(b)} · {b.service_name}
                 </span>
-                <StatusBadge status={b.status} />
-                <ChevronRight className="h-4 w-4 text-zinc-500" />
-              </Link>
-            ))}
-          </div>
-        )}
+              </button>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${PILL[b.status]}`}>{STATUS_LABEL[b.status]}</span>
+              <button onClick={() => setMenu(menu === b.id ? null : b.id)} className="-mr-2 rounded-lg p-1.5 text-zinc-400 hover:bg-white/5" aria-label="Acciones">
+                <MoreVertical className="h-5 w-5" />
+              </button>
+              {menu === b.id && (
+                <div className="absolute right-3 top-12 z-20 w-56 overflow-hidden rounded-xl border border-white/10 bg-ink-700 shadow-2xl">
+                  {b.status === 'pending' && (
+                    <button onClick={() => setStatus(b.id, 'confirmed')} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
+                      <Check className="h-4 w-4 text-emerald-400" /> Confirmar
+                    </button>
+                  )}
+                  <a
+                    href={reminderLink(settings?.reminder_template, b, tz)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => {
+                      setMenu(null)
+                      markReminderSent(b.id).then(reload)
+                    }}
+                    className="flex items-center gap-2.5 px-4 py-3 text-sm hover:bg-white/5"
+                  >
+                    <WhatsAppIcon className="h-4 w-4 text-emerald-400" /> Enviar recordatorio
+                  </a>
+                  <button onClick={() => navigate(`/admin/citas/${b.id}`)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
+                    <MessageCircle className="h-4 w-4 text-zinc-400" /> Ver detalle
+                  </button>
+                  <button onClick={() => setStatus(b.id, 'cancelled')} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-red-300 hover:bg-white/5">
+                    <X className="h-4 w-4" /> Cancelar
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card mt-4">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3.5">
+          <h2 className="text-[17px] font-semibold">Recordatorios de mañana</h2>
+          <span className="text-sm text-zinc-500">
+            {data.tomorrow.length - pendingReminders.length}/{data.tomorrow.length} enviados
+          </span>
+        </div>
+        {data.tomorrow.length === 0 && <p className="px-4 py-6 text-center text-sm text-zinc-500">Mañana no hay citas.</p>}
+        <ul className="divide-y divide-white/[0.06]">
+          {data.tomorrow.map((b) => (
+            <li key={b.id} className="flex items-center gap-3 px-4 py-3">
+              <span className="w-12 text-sm font-semibold tabular-nums">{fmtTime(b.starts_at, tz)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{b.customer_name}</span>
+                <span className="block truncate text-sm text-zinc-400">{b.service_name}</span>
+              </span>
+              {b.reminder_sent_at ? (
+                <span className="flex items-center gap-1 text-xs text-emerald-400">
+                  <Check className="h-4 w-4" /> Enviado
+                </span>
+              ) : (
+                <a
+                  href={reminderLink(settings?.reminder_template, b, tz)}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => markReminderSent(b.id).then(reload)}
+                  className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-2 text-sm font-medium text-emerald-300"
+                >
+                  <WhatsAppIcon className="h-4 w-4" /> Enviar
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   )

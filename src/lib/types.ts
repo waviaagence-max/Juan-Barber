@@ -34,6 +34,7 @@ export interface Settings extends PublicSettings {
   auto_confirm: boolean
   notify_email: string | null
   email_notifications: boolean
+  reminder_template: string
 }
 
 export const PUBLIC_SETTINGS_COLUMNS =
@@ -79,6 +80,7 @@ export interface Booking {
   duration_minutes: number
   source: string
   created_at: string
+  reminder_sent_at: string | null
 }
 
 export interface Customer {

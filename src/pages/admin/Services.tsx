@@ -76,7 +76,7 @@ export default function Services() {
       <PageHeader
         title="Servicios"
         action={
-          <button className="btn-gold py-2 text-sm" onClick={() => open()}>
+          <button className="btn-primary py-2 text-sm" onClick={() => open()}>
             <Plus className="h-4 w-4" /> Nuevo
           </button>
         }
@@ -88,12 +88,12 @@ export default function Services() {
           <div key={s.id} className={`card flex items-center gap-3 p-3 ${s.active ? '' : 'opacity-60'}`}>
             <button onClick={() => open(s)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
               <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink-700">
-                {s.image_url ? <img src={s.image_url} alt="" className="h-full w-full object-cover" /> : <Scissors className="h-6 w-6 text-gold" />}
+                {s.image_url ? <img src={s.image_url} alt="" className="h-full w-full object-cover" /> : <Scissors className="h-6 w-6 text-accent" />}
               </span>
               <span className="min-w-0">
                 <span className="block truncate font-bold">{s.name}</span>
                 <span className="flex items-center gap-2 text-sm text-zinc-400">
-                  <span className="font-bold text-gold">{euros(s.price_cents)}</span> · <Clock className="h-3.5 w-3.5" /> {s.duration_minutes} min
+                  <span className="font-bold text-accent">{euros(s.price_cents)}</span> · <Clock className="h-3.5 w-3.5" /> {s.duration_minutes} min
                 </span>
               </span>
             </button>
@@ -104,7 +104,7 @@ export default function Services() {
           </div>
         ))}
       </div>
-      <p className="mt-4 rounded-xl border border-gold/20 bg-gold/5 p-3 text-sm text-gold/90">
+      <p className="mt-4 rounded-xl border border-accent/20 bg-accent/5 p-3 text-sm text-accent/90">
         Los precios se cobran siempre desde la base de datos: un cliente no puede modificarlos al reservar.
       </p>
 
@@ -152,7 +152,7 @@ export default function Services() {
               </div>
             </div>
             {err && <ErrorBox>{err}</ErrorBox>}
-            <button className="btn-gold w-full" disabled={saving}>
+            <button className="btn-primary w-full" disabled={saving}>
               Guardar
             </button>
             {form.id &&

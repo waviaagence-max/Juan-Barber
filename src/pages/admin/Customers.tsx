@@ -31,7 +31,7 @@ export default function Customers() {
       <div className="card divide-y divide-white/5 overflow-hidden">
         {list.map((c) => (
           <Link key={c.id} to={`/admin/clientes/${c.id}`} className="flex items-center gap-3 p-3 hover:bg-ink-700">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold/15 font-bold text-gold">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/15 font-bold text-accent">
               {c.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">

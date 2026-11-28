@@ -39,8 +39,8 @@ export default function Login() {
 
   return (
     <div className="pt-safe pb-safe relative flex min-h-screen flex-col overflow-hidden bg-ink">
-      <div className="absolute inset-y-0 right-0 w-2 pole-stripes opacity-70" />
-      <div className="absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl" />
+      
+      <div className="absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-accent/10 blur-3xl" />
       <div className="relative mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-10">
         <div className="flex justify-center">
           <Logo size="lg" />
@@ -59,23 +59,23 @@ export default function Login() {
         )}
         <form onSubmit={submit} className="mt-8 space-y-3">
           <div className="relative">
-            <User className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gold" />
+            <User className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-accent" />
             <input className="input pl-12" type="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div className="relative">
-            <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gold" />
+            <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-accent" />
             <input className="input pl-12" type="password" autoComplete="current-password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
           {error && <ErrorBox>{error}</ErrorBox>}
-          <button className="btn-gold w-full text-lg" disabled={busy}>
+          <button className="btn-primary w-full text-lg" disabled={busy}>
             {busy && <Loader2 className="h-5 w-5 animate-spin" />} Iniciar sesión
           </button>
         </form>
         <div className="mt-10 flex justify-center gap-6 text-sm text-zinc-500">
-          <Link to="/instalar" className="hover:text-gold">
+          <Link to="/instalar" className="hover:text-accent">
             Instalar en iPhone
           </Link>
-          <Link to="/" className="hover:text-gold">
+          <Link to="/" className="hover:text-accent">
             Web pública
           </Link>
         </div>

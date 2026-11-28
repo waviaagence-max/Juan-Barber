@@ -5,12 +5,13 @@ import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { ErrorBox, MonthCalendar, Sheet, Spinner, StatusBadge, SuccessBox, WhatsAppIcon } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
+import { markReminderSent, reminderLink } from '../../lib/reminders'
 import { dayKey, euros, fmtLongDate, fmtTime, todayKey, waLink, zonedToUtc } from '../../lib/format'
 import type { Booking, BookingStatus, Service } from '../../lib/types'
 
 export default function BookingDetail() {
   const { id } = useParams()
-  const { tz } = useSettings()
+  const { tz, data: settings } = useSettings()
   const { data: b, loading, error, reload } = useAsync(
     async () => unwrap(await supabase.from('bookings').select('*').eq('id', id!).single()) as Booking,
     [id]
@@ -55,9 +56,9 @@ export default function BookingDetail() {
 
       <div className="card space-y-3 p-5">
         <p className="flex items-center gap-3 text-lg font-bold">
-          <User className="h-5 w-5 text-gold" />
+          <User className="h-5 w-5 text-accent" />
           {b.customer_id ? (
-            <Link to={`/admin/clientes/${b.customer_id}`} className="underline decoration-gold/50 underline-offset-4">
+            <Link to={`/admin/clientes/${b.customer_id}`} className="underline decoration-accent/50 underline-offset-4">
               {b.customer_name}
             </Link>
           ) : (
@@ -65,20 +66,20 @@ export default function BookingDetail() {
           )}
         </p>
         <p className="flex items-center gap-3">
-          <CalendarDays className="h-5 w-5 text-gold" /> {fmtLongDate(b.starts_at, tz)}
+          <CalendarDays className="h-5 w-5 text-accent" /> {fmtLongDate(b.starts_at, tz)}
         </p>
         <p className="flex items-center gap-3">
-          <Clock className="h-5 w-5 text-gold" /> {fmtTime(b.starts_at, tz)} – {fmtTime(b.ends_at, tz)} ({b.duration_minutes} min)
+          <Clock className="h-5 w-5 text-accent" /> {fmtTime(b.starts_at, tz)} – {fmtTime(b.ends_at, tz)} ({b.duration_minutes} min)
         </p>
         <p className="flex items-center gap-3">
-          <Scissors className="h-5 w-5 text-gold" /> {b.service_name}
+          <Scissors className="h-5 w-5 text-accent" /> {b.service_name}
         </p>
         <p className="flex items-center gap-3">
-          <Euro className="h-5 w-5 text-gold" /> {euros(b.price_cents)}
+          <Euro className="h-5 w-5 text-accent" /> {euros(b.price_cents)}
         </p>
         {b.customer_comment && (
           <p className="flex items-start gap-3 rounded-xl bg-ink-700 p-3 text-sm">
-            <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-gold" /> {b.customer_comment}
+            <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> {b.customer_comment}
           </p>
         )}
         <div className="flex gap-2 pt-1">
@@ -95,6 +96,23 @@ export default function BookingDetail() {
           </a>
         </div>
       </div>
+
+      {active && (
+        <a
+          href={reminderLink(settings?.reminder_template, b, tz)}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => markReminderSent(b.id).then(reload)}
+          className="btn mt-3 w-full bg-emerald-600 py-3.5 text-white hover:bg-emerald-500"
+        >
+          <WhatsAppIcon className="h-5 w-5" /> {b.reminder_sent_at ? 'Reenviar recordatorio' : 'Enviar recordatorio por WhatsApp'}
+        </a>
+      )}
+      {b.reminder_sent_at && (
+        <p className="mt-2 text-center text-xs text-emerald-400">
+          Recordatorio enviado el {fmtLongDate(b.reminder_sent_at, tz)} a las {fmtTime(b.reminder_sent_at, tz)}
+        </p>
+      )}
 
       {msg && <div className="mt-3">{msg.ok ? <SuccessBox>{msg.text}</SuccessBox> : <ErrorBox>{msg.text}</ErrorBox>}</div>}
 
@@ -116,7 +134,7 @@ export default function BookingDetail() {
         )}
         {active && (
           <button className="btn-ghost" onClick={() => setEditOpen(true)}>
-            <CalendarDays className="h-5 w-5 text-gold" /> Modificar
+            <CalendarDays className="h-5 w-5 text-accent" /> Modificar
           </button>
         )}
         {active &&
@@ -141,7 +159,7 @@ export default function BookingDetail() {
           Notas privadas
         </label>
         <textarea id="notes" className="input min-h-[100px]" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Solo visibles para ti" />
-        <button className="btn-gold mt-3 w-full" disabled={busy === 'notes' || notes === (b.private_notes ?? '')} onClick={() => update({ private_notes: notes || null }, 'notes')}>
+        <button className="btn-primary mt-3 w-full" disabled={busy === 'notes' || notes === (b.private_notes ?? '')} onClick={() => update({ private_notes: notes || null }, 'notes')}>
           Guardar notas
         </button>
       </div>
@@ -239,7 +257,7 @@ function RescheduleSheet({
       </label>
       <input id="manual" type="time" step={300} className="input" value={manual} onChange={(e) => setManual(e.target.value)} />
       <p className="mt-1 text-xs text-zinc-500">La base de datos impide guardar si se solapa con otra cita.</p>
-      <button className="btn-gold mt-5 w-full" disabled={saving || (!target && !changedService)} onClick={save}>
+      <button className="btn-primary mt-5 w-full" disabled={saving || (!target && !changedService)} onClick={save}>
         {saving && <Loader2 className="h-4 w-4 animate-spin" />} Guardar cambios
       </button>
     </Sheet>

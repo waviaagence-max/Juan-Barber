@@ -24,9 +24,9 @@ export default function Booking() {
 
   const [step, setStep] = useState<Step>('service')
   const [serviceId, setServiceId] = useState<string | null>(params.get('servicio'))
-  const [month, setMonth] = useState(today.slice(0, 7))
-  const [day, setDay] = useState<string | null>(null)
-  const [slot, setSlot] = useState<string | null>(null)
+  const [day, setDay] = useState<string | null>(params.get('fecha'))
+  const [month, setMonth] = useState((params.get('fecha') ?? today).slice(0, 7))
+  const [slot, setSlot] = useState<string | null>(params.get('hora'))
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [comment, setComment] = useState('')
@@ -37,7 +37,7 @@ export default function Booking() {
   const service = services.data?.find((s) => s.id === serviceId) ?? null
 
   useEffect(() => {
-    if (params.get('servicio') && services.data?.some((s) => s.id === params.get('servicio'))) setStep('datetime')
+    if (params.get('servicio') && services.data?.some((s) => s.id === params.get('servicio'))) setStep(params.get('hora') && params.get('fecha') ? 'details' : 'datetime')
   }, [services.data, params])
 
   const openDays = useAsync(async () => {
@@ -111,7 +111,7 @@ export default function Booking() {
   return (
     <div className="pt-safe min-h-screen bg-ink">
       <div className="relative overflow-hidden border-b border-white/5">
-        <div className="absolute inset-y-0 right-0 w-2 pole-stripes opacity-70" />
+        
         <div className="mx-auto max-w-xl px-5 pb-6 pt-4">
           <div className="flex items-center justify-between">
             <button
@@ -126,7 +126,7 @@ export default function Booking() {
             </Link>
             <span className="w-10" />
           </div>
-          <h1 className="mt-4 text-center font-display text-5xl tracking-wide">Reservar cita</h1>
+          <h1 className="mt-4 text-center text-3xl font-bold tracking-tight">Reservar cita</h1>
           <p className="text-center text-sm text-zinc-400">Elige el servicio, la fecha y la hora</p>
           <div className="mt-6">
             <Stepper steps={['Servicio', 'Fecha', 'Hora', 'Datos']} current={current} />
@@ -153,10 +153,10 @@ export default function Booking() {
                   <button
                     key={s.id}
                     onClick={() => setServiceId(s.id)}
-                    className={`card flex w-full items-center gap-4 p-3 text-left transition ${sel ? 'border-gold bg-gold/10' : 'hover:border-white/20'}`}
+                    className={`card flex w-full items-center gap-4 p-3 text-left transition ${sel ? 'border-accent bg-accent/10' : 'hover:border-white/20'}`}
                   >
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink-700">
-                      {s.image_url ? <img src={s.image_url} alt="" className="h-full w-full object-cover" /> : <Scissors className="h-6 w-6 text-gold" />}
+                      {s.image_url ? <img src={s.image_url} alt="" className="h-full w-full object-cover" /> : <Scissors className="h-6 w-6 text-accent" />}
                     </div>
                     <div className="flex-1">
                       <p className="font-bold">{s.name}</p>
@@ -164,8 +164,8 @@ export default function Booking() {
                         {euros(s.price_cents)} · {s.duration_minutes} min
                       </p>
                     </div>
-                    <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${sel ? 'border-gold' : 'border-zinc-600'}`}>
-                      {sel && <span className="h-3 w-3 rounded-full bg-gold" />}
+                    <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${sel ? 'border-accent' : 'border-zinc-600'}`}>
+                      {sel && <span className="h-3 w-3 rounded-full bg-accent" />}
                     </span>
                   </button>
                 )
@@ -178,7 +178,7 @@ export default function Booking() {
           <section>
             <div className="mb-4 flex items-center justify-between rounded-xl bg-ink-800 px-4 py-3 text-sm">
               <span className="font-semibold">{service.name}</span>
-              <span className="text-gold">{euros(service.price_cents)}</span>
+              <span className="text-accent">{euros(service.price_cents)}</span>
             </div>
             <h2 className="mb-3 text-lg font-bold">Elige una fecha</h2>
             <MonthCalendar
@@ -221,13 +221,13 @@ export default function Booking() {
           <section>
             <div className="card mb-6 space-y-2 p-4">
               <p className="flex items-center gap-3">
-                <CalendarDays className="h-5 w-5 text-gold" /> {fmtDayLabel(day!)}
+                <CalendarDays className="h-5 w-5 text-accent" /> {fmtDayLabel(day!)}
               </p>
               <p className="flex items-center gap-3">
-                <Clock className="h-5 w-5 text-gold" /> {fmtTime(slot, tz)} · {service.duration_minutes} min
+                <Clock className="h-5 w-5 text-accent" /> {fmtTime(slot, tz)} · {service.duration_minutes} min
               </p>
               <p className="flex items-center gap-3">
-                <Scissors className="h-5 w-5 text-gold" /> {service.name} · <span className="text-gold">{euros(service.price_cents)}</span>
+                <Scissors className="h-5 w-5 text-accent" /> {service.name} · <span className="text-accent">{euros(service.price_cents)}</span>
               </p>
             </div>
             <h2 className="mb-3 text-lg font-bold">Tus datos</h2>
@@ -267,17 +267,17 @@ export default function Booking() {
       <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-white/5 bg-ink/95 backdrop-blur">
         <div className="mx-auto max-w-xl px-5 py-3">
           {step === 'service' && (
-            <button className="btn-gold w-full text-lg" disabled={!service} onClick={() => setStep('datetime')}>
+            <button className="btn-primary w-full text-lg" disabled={!service} onClick={() => setStep('datetime')}>
               Siguiente <ArrowRight className="h-5 w-5" />
             </button>
           )}
           {step === 'datetime' && (
-            <button className="btn-gold w-full text-lg" disabled={!slot} onClick={() => setStep('details')}>
+            <button className="btn-primary w-full text-lg" disabled={!slot} onClick={() => setStep('details')}>
               Siguiente <ArrowRight className="h-5 w-5" />
             </button>
           )}
           {step === 'details' && (
-            <button className="btn-gold w-full text-lg" disabled={!validName || !validPhone || submitting} onClick={submit}>
+            <button className="btn-primary w-full text-lg" disabled={!validName || !validPhone || submitting} onClick={submit}>
               {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
               Confirmar cita <ArrowRight className="h-5 w-5" />
             </button>

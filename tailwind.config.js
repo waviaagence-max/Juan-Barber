@@ -4,19 +4,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: '#0A0A0B', 900: '#0A0A0B', 800: '#121214', 700: '#1A1A1D', 600: '#26262B', 500: '#3A3A41' },
-        gold: { DEFAULT: '#F4B41A', 300: "#FFD467", 400: '#EBC155', 500: '#E3B23C', 600: '#C4942A', 700: '#9A7220' },
+        ink: { DEFAULT: '#111215', 900: '#111215', 800: '#1A1B1F', 700: '#232429', 600: '#2E3036', 500: '#3E4048' },
+        accent: { DEFAULT: '#2F7CF6', 300: '#7FB0FA', 400: '#4C8EF8', 500: '#2F7CF6', 600: '#1F66DB', 700: '#1A52AE' },
+        brand: { gold: '#F4B41A', red: '#C8102E', blue: '#1F4EA8' },
         barber: { red: '#C8102E', blue: '#1F4EA8' },
-        bone: '#F5F1E8'
+        bone: '#F2F3F5'
       },
       fontFamily: {
-        display: ['"Bebas Neue"', 'Impact', 'sans-serif'],
-        script: ['"Kaushan Script"', 'cursive'],
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
-        sans: ['Manrope', 'system-ui', '-apple-system', 'sans-serif']
+        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'Inter', '"Segoe UI"', 'Roboto', 'system-ui', 'sans-serif'],
+        display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'Inter', '"Segoe UI"', 'Roboto', 'system-ui', 'sans-serif'],
+        script: ['"Kaushan Script"', 'cursive']
       },
       boxShadow: {
-        gold: '0 10px 40px -10px rgba(227,178,60,0.45)'
+        accent: '0 8px 24px -8px rgba(47,124,246,0.55)'
       }
     }
   },

@@ -52,7 +52,7 @@ export default function CustomerDetail() {
     <div>
       <PageHeader title="Cliente" back />
       <div className="flex flex-col items-center text-center">
-        <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-gold bg-gold/15 font-display text-4xl text-gold">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-accent bg-accent/15 font-display text-4xl text-accent">
           {c.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
         </span>
         <h2 className="mt-3 text-2xl font-bold">{c.name}</h2>
@@ -106,7 +106,7 @@ export default function CustomerDetail() {
         <button className="btn-ghost" onClick={() => setEdit(true)}>
           Editar cliente
         </button>
-        <button className="btn-gold" disabled={notes === (c.notes ?? '')} onClick={() => save({ notes: notes || null })}>
+        <button className="btn-primary" disabled={notes === (c.notes ?? '')} onClick={() => save({ notes: notes || null })}>
           Guardar notas
         </button>
       </div>
@@ -131,7 +131,7 @@ export default function CustomerDetail() {
             <label className="label">Email</label>
             <input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
-          <button className="btn-gold w-full">Guardar</button>
+          <button className="btn-primary w-full">Guardar</button>
         </form>
       </Sheet>
     </div>

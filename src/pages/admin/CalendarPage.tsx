@@ -62,7 +62,7 @@ export default function CalendarPage() {
   const [wy, wm] = weekDays[3].split('-').map(Number)
 
   const BookingRow = ({ b }: { b: Booking }) => (
-    <Link to={`/admin/citas/${b.id}`} className={`flex items-center gap-3 p-3 hover:bg-ink-700 ${b.status === 'confirmed' ? 'bg-gold/[0.04]' : ''}`}>
+    <Link to={`/admin/citas/${b.id}`} className={`flex items-center gap-3 p-3 hover:bg-ink-700 ${b.status === 'confirmed' ? 'bg-accent/[0.04]' : ''}`}>
       <span className="w-14 text-sm font-bold">{fmtTime(b.starts_at, tz)}</span>
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT[b.status]}`} />
       <span className="min-w-0 flex-1">
@@ -78,7 +78,7 @@ export default function CalendarPage() {
       <PageHeader title="Calendario" />
       <div className="mb-4 grid grid-cols-3 rounded-full bg-ink-800 p-1">
         {(['day', 'week', 'month'] as View[]).map((v) => (
-          <button key={v} onClick={() => set({ vista: v })} className={`rounded-full py-2 text-sm font-bold ${view === v ? 'bg-gold text-ink' : 'text-zinc-300'}`}>
+          <button key={v} onClick={() => set({ vista: v })} className={`rounded-full py-2 text-sm font-bold ${view === v ? 'bg-accent text-white' : 'text-zinc-300'}`}>
             {{ day: 'Día', week: 'Semana', month: 'Mes' }[v]}
           </button>
         ))}
@@ -108,7 +108,7 @@ export default function CalendarPage() {
                   <span className="text-xs text-zinc-500">{WEEKDAYS_SHORT[i]}</span>
                   <span
                     className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${
-                      d === selected ? 'bg-gold text-ink' : d === today ? 'ring-1 ring-gold text-gold' : ''
+                      d === selected ? 'bg-accent text-white' : d === today ? 'ring-1 ring-accent text-accent' : ''
                     }`}
                   >
                     {Number(d.slice(8))}
@@ -126,11 +126,11 @@ export default function CalendarPage() {
       )}
 
       <div className="mt-3 flex items-center justify-between">
-        <button onClick={() => set({ dia: today })} className="text-sm font-semibold text-gold">
+        <button onClick={() => set({ dia: today })} className="text-sm font-semibold text-accent">
           Ir a hoy
         </button>
         <label className="flex items-center gap-2 text-sm text-zinc-400">
-          <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} className="accent-[#F4B41A]" /> Ver canceladas
+          <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} className="accent-[#2F7CF6]" /> Ver canceladas
         </label>
       </div>
 
@@ -140,7 +140,7 @@ export default function CalendarPage() {
         <div className="mt-3 space-y-4">
           {weekDays.map((d) => (
             <section key={d}>
-              <h3 className={`mb-1.5 text-sm font-bold ${d === selected ? 'text-gold' : 'text-zinc-400'}`}>
+              <h3 className={`mb-1.5 text-sm font-bold ${d === selected ? 'text-accent' : 'text-zinc-400'}`}>
                 {fmtDayLabel(d)} {byDay[d]?.length ? `· ${byDay[d].length}` : ''}
               </h3>
               {byDay[d]?.length ? (
@@ -157,7 +157,7 @@ export default function CalendarPage() {
         </div>
       ) : (
         <section className="mt-3">
-          <h3 className="mb-1.5 text-sm font-bold text-gold">{fmtDayLabel(selected)}</h3>
+          <h3 className="mb-1.5 text-sm font-bold text-accent">{fmtDayLabel(selected)}</h3>
           {dayList.length ? (
             <div className="card divide-y divide-white/5 overflow-hidden">
               {dayList.map((b) => (

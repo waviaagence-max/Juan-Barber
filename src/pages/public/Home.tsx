@@ -1,33 +1,33 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarCheck, CalendarDays, Clock, Instagram, MapPin, Menu, Phone, Scissors, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, Gem, Instagram, MapPin, Menu, Phone, Scissors, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
-import { Logo, LogoMark, Spinner, WhatsAppIcon } from '../../components/ui'
-import { WEEKDAY_NAMES, euros, hhmm, waLink } from '../../lib/format'
+import { Logo, Spinner, WhatsAppIcon } from '../../components/ui'
+import { DEFAULT_TZ, WEEKDAY_NAMES, addDays, euros, fmtTime, hhmm, todayKey, waLink, weekdayOf } from '../../lib/format'
 import type { BusinessBreak, BusinessHour, GalleryImage, Service } from '../../lib/types'
 
-const base = import.meta.env.BASE_URL
-const POSTER = `${base}images/cartel.jpg`
+const DAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 
-function SectionHead({ kicker, title, center = true }: { kicker: string; title: string; center?: boolean }) {
+function BeardIcon({ className = 'h-7 w-7' }: { className?: string }) {
   return (
-    <div className={center ? 'text-center' : ''}>
-      <p className="text-xs font-bold uppercase tracking-[0.3em] text-gold">{kicker}</p>
-      <h2 className="mt-2 font-display text-5xl tracking-wide text-white sm:text-6xl">{title}</h2>
-      <div className={`mt-3 flex h-1 w-20 overflow-hidden rounded-full ${center ? 'mx-auto' : ''}`}>
-        <span className="flex-1 bg-barber-red" />
-        <span className="flex-1 bg-white" />
-        <span className="flex-1 bg-barber-blue" />
-      </div>
-    </div>
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6 9.5V8a6 6 0 0 1 12 0v1.5" />
+      <path d="M6 9.5c0 1 .2 2 .6 3M18 9.5c0 1-.2 2-.6 3" />
+      <path d="M6.6 12.5C7 17 9.5 21 12 21s5-4 5.4-8.5" />
+      <path d="M9 14.5c1-.7 2-.9 3-.3 1-.6 2-.4 3 .3" />
+      <path d="M10.5 17.5h3" />
+    </svg>
   )
 }
 
 export default function Home() {
+  const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const settings = usePublicSettings()
+  const tz = settings.data?.timezone ?? DEFAULT_TZ
+  const today = todayKey(tz)
+
   const services = useAsync(async () => unwrap(await supabase.from('services').select('*').eq('active', true).order('sort_order')) as Service[], [])
   const hours = useAsync(async () => {
     const [h, b] = await Promise.all([
@@ -36,263 +36,265 @@ export default function Home() {
     ])
     return { hours: unwrap(h) as BusinessHour[], breaks: unwrap(b) as BusinessBreak[] }
   }, [])
-  const gallery = useAsync(
-    async () => unwrap(await supabase.from('gallery_images').select('*').order('sort_order').order('created_at', { ascending: false })) as GalleryImage[],
-    []
-  )
+  const gallery = useAsync(async () => unwrap(await supabase.from('gallery_images').select('*').order('sort_order').order('created_at', { ascending: false })) as GalleryImage[], [])
+  const openDays = useAsync(async () => {
+    const { data, error } = await supabase.rpc('get_open_days', { p_from: today, p_to: addDays(today, 30) })
+    if (error) throw error
+    return (data as { day: string; is_open: boolean }[]).filter((d) => d.is_open).map((d) => d.day)
+  }, [today])
+
+  const [serviceId, setServiceId] = useState<string | null>(null)
+  const [dayIdx, setDayIdx] = useState(0)
+  const [day, setDay] = useState<string | null>(null)
+  const [slot, setSlot] = useState<string | null>(null)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    if (!serviceId && services.data?.length) setServiceId(services.data[0].id)
+  }, [services.data, serviceId])
+  useEffect(() => {
+    if (!day && openDays.data?.length) setDay(openDays.data[0])
+  }, [openDays.data, day])
+
+  const slots = useAsync(async () => {
+    if (!serviceId || !day) return [] as string[]
+    const { data, error } = await supabase.rpc('get_available_slots', { p_service_id: serviceId, p_date: day })
+    if (error) throw error
+    return data as string[]
+  }, [serviceId, day])
+
+  const visibleDays = useMemo(() => (openDays.data ?? []).slice(dayIdx, dayIdx + 5), [openDays.data, dayIdx])
 
   const s = settings.data
-  const hero = s?.hero_image_url || null
   const wa = s?.whatsapp || s?.phone
-  const tagline = s?.tagline || 'Tu barbería de confianza'
-  const words = tagline.split(' ')
-  const lastWord = words.pop()
   const orderedHours = hours.data ? ([1, 2, 3, 4, 5, 6, 0].map((d) => hours.data!.hours.find((h) => h.weekday === d)).filter(Boolean) as BusinessHour[]) : []
-  const openDays = orderedHours.filter((h) => h.is_open)
-  const minPrice = services.data?.length ? Math.min(...services.data.map((x) => x.price_cents)) : null
-  const galleryImgs = (gallery.data ?? []).map((g) => ({ src: g.image_url, alt: g.caption || 'Trabajo de Juan Barber' }))
+  const galleryImgs = gallery.data ?? []
 
-  const nav = [['Servicios', '#servicios'], ...(galleryImgs.length ? [['Galería', '#galeria']] : []), ['Horarios', '#horarios'], ['Contacto', '#contacto']]
+  const nav: [string, string][] = [['Servicios', '#servicios'], ['Reservar', '#reservar'], ...(galleryImgs.length ? ([['Galería', '#galeria']] as [string, string][]) : []), ['Horarios', '#horarios'], ['Contacto', '#contacto']]
   const scrollTo = (id: string) => {
     setMenu(false)
     document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  const confirm = () => {
+    if (!serviceId || !day || !slot) return
+    navigate(`/reservar?servicio=${serviceId}&fecha=${day}&hora=${encodeURIComponent(slot)}`)
+  }
+
   return (
     <div className="min-h-screen bg-ink text-bone">
-      <header className={`pt-safe fixed inset-x-0 top-0 z-40 transition-all duration-300 ${scrolled ? 'border-b border-white/5 bg-ink/85 backdrop-blur-xl' : 'bg-transparent'}`}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
+      <header className="pt-safe sticky top-0 z-40 border-b border-white/[0.06] bg-ink/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
           <Link to="/" aria-label="Juan Barber">
             <Logo size="sm" />
           </Link>
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center gap-7 md:flex">
             {nav.map(([l, h]) => (
-              <button key={h} onClick={() => scrollTo(h)} className="text-sm font-semibold text-zinc-300 transition hover:text-gold">
+              <button key={h} onClick={() => scrollTo(h)} className="text-sm font-medium text-zinc-400 transition hover:text-white">
                 {l}
               </button>
             ))}
-            <Link to="/reservar" className="btn-gold py-2.5 text-sm">
+            <Link to="/reservar" className="btn-primary py-2.5 text-sm">
               Reservar cita
             </Link>
           </nav>
-          <button className="rounded-full border border-white/15 bg-black/30 p-2.5 backdrop-blur md:hidden" onClick={() => setMenu(true)} aria-label="Abrir menú">
-            <Menu className="h-6 w-6" />
+          <button className="p-2 md:hidden" onClick={() => setMenu(true)} aria-label="Abrir menú">
+            <Menu className="h-7 w-7" strokeWidth={1.8} />
           </button>
         </div>
       </header>
 
       {menu && (
-        <div className="pt-safe fixed inset-0 z-50 flex flex-col bg-ink/97 backdrop-blur-xl md:hidden">
-          <div className="flex items-center justify-between px-5 py-3">
+        <div className="pt-safe fixed inset-0 z-50 flex flex-col bg-ink md:hidden">
+          <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3">
             <Logo size="sm" />
-            <button onClick={() => setMenu(false)} className="rounded-full border border-white/15 p-2.5" aria-label="Cerrar menú">
-              <X className="h-6 w-6" />
+            <button onClick={() => setMenu(false)} className="p-2" aria-label="Cerrar menú">
+              <X className="h-7 w-7" strokeWidth={1.8} />
             </button>
           </div>
-          <div className="flex flex-1 flex-col justify-center gap-2 px-8">
-            {nav.map(([l, h], i) => (
-              <button key={h} onClick={() => scrollTo(h)} className="flex items-baseline gap-4 border-b border-white/5 py-4 text-left">
-                <span className="text-sm font-bold text-gold">0{i + 1}</span>
-                <span className="font-display text-5xl tracking-wide">{l}</span>
+          <div className="flex flex-col px-5 pt-4">
+            {nav.map(([l, h]) => (
+              <button key={h} onClick={() => scrollTo(h)} className="flex items-center justify-between border-b border-white/[0.06] py-4 text-left text-lg font-semibold">
+                {l} <ChevronRight className="h-5 w-5 text-zinc-500" />
               </button>
             ))}
-            <Link to="/reservar" className="btn-gold mt-8 text-lg" onClick={() => setMenu(false)}>
-              <CalendarDays className="h-5 w-5" /> Reservar cita
+            <Link to="/reservar" className="btn-primary mt-6 py-3.5" onClick={() => setMenu(false)}>
+              Reservar cita <ArrowRight className="h-5 w-5" />
             </Link>
           </div>
         </div>
       )}
 
-      <section className="relative flex min-h-[100svh] items-end overflow-hidden">
-        {hero ? (
-          <>
-            <img src={hero} alt="Juan Barber" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-black/40" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" />
-          </>
-        ) : (
-          <>
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,rgba(244,180,26,0.16),transparent_55%),radial-gradient(ellipse_at_10%_90%,rgba(31,78,168,0.14),transparent_50%)]" />
-            <div className="absolute inset-0 opacity-[0.04] [background-image:repeating-linear-gradient(135deg,#fff_0_1px,transparent_1px_14px)]" />
-            <div className="pointer-events-none absolute right-[-12%] top-24 hidden w-[46%] max-w-xl rotate-3 md:block">
-              <img src={POSTER} alt="Cartel de Juan Barber" className="w-full rounded-3xl shadow-2xl ring-1 ring-white/10" />
-            </div>
-          </>
-        )}
-        <div className="relative mx-auto w-full max-w-6xl px-6 pb-16 pt-32 sm:pb-24">
-          <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-black/40 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold backdrop-blur">
-            <Scissors className="h-3.5 w-3.5" /> Barbería · Cortes masculinos
-          </span>
-          <h1 className="mt-5 max-w-3xl font-display text-[4.4rem] leading-[0.88] tracking-wide text-white sm:text-[7rem]">
-            {words.join(' ')} <span className="font-serif italic text-gold">{lastWord}</span>
-          </h1>
-          <p className="mt-5 max-w-md text-base text-zinc-300 sm:text-lg">{s?.subtitle || 'Cortes modernos · Estilo único · Calidad garantizada'}</p>
+      <main className="mx-auto max-w-5xl px-5">
+        <section className="pb-10 pt-14 sm:pt-20">
+          <h1 className="max-w-2xl text-[2.6rem] font-extrabold uppercase leading-[1.05] tracking-tight text-white sm:text-6xl">{s?.tagline || 'Tu barbería de confianza'}</h1>
+          <p className="mt-4 max-w-md text-lg text-zinc-300">{s?.subtitle || 'Cortes modernos, con el mejor acabado.'}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/reservar" className="btn-gold px-7 py-4 text-lg">
-              <CalendarDays className="h-5 w-5" /> Reservar cita <ArrowRight className="h-5 w-5" />
-            </Link>
-            <button onClick={() => scrollTo('#servicios')} className="btn border border-white/25 bg-white/5 px-6 py-4 text-white backdrop-blur hover:bg-white/10">
-              Ver servicios
+            <button onClick={() => scrollTo('#reservar')} className="btn-primary px-6 py-3.5 text-base">
+              Reservar cita <ArrowRight className="h-5 w-5" />
             </button>
-          </div>
-          <dl className="mt-10 grid max-w-xl grid-cols-3 gap-3 border-t border-white/10 pt-6">
-            <div>
-              <dt className="text-xs uppercase tracking-wider text-zinc-400">Reserva</dt>
-              <dd className="mt-1 font-display text-2xl tracking-wide text-white sm:text-3xl">Online 24h</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wider text-zinc-400">Abrimos</dt>
-              <dd className="mt-1 font-display text-2xl tracking-wide text-white sm:text-3xl">{openDays.length ? `${openDays.length} días` : '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wider text-zinc-400">Desde</dt>
-              <dd className="mt-1 font-display text-2xl tracking-wide text-gold sm:text-3xl">{minPrice != null ? euros(minPrice) : '—'}</dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <div className="overflow-hidden border-y border-white/5 bg-ink-800 py-4">
-        <div className="flex w-max animate-[marquee_30s_linear_infinite] gap-10 whitespace-nowrap">
-          {[...Array(2)].flatMap((_, k) =>
-            (services.data?.length ? services.data.map((x) => x.name) : ['Corte de pelo', 'Fade', 'Barba']).map((n, i) => (
-              <span key={`${k}-${i}`} className="flex items-center gap-10 font-display text-2xl tracking-widest text-zinc-500">
-                {n.toUpperCase()} <Star className="h-4 w-4 fill-gold text-gold" />
-              </span>
-            ))
-          )}
-        </div>
-      </div>
-
-      <section id="servicios" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-        <SectionHead kicker="Lo que hacemos" title="Servicios y precios" />
-        {services.loading ? (
-          <Spinner />
-        ) : (
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {services.data?.map((sv) => (
-              <Link key={sv.id} to={`/reservar?servicio=${sv.id}`} className="group relative overflow-hidden rounded-3xl border border-white/[0.07] bg-ink-800 transition hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold">
-                <div className="relative aspect-[4/3] overflow-hidden">
-                  {sv.image_url ? (
-                    <img src={sv.image_url} alt={sv.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-                  ) : (
-                    <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_50%_40%,rgba(244,180,26,0.12),transparent_60%)] bg-ink-700">
-                      <LogoMark className="h-20 w-20 opacity-90" />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink-800 via-transparent to-transparent" />
-                  <span className="absolute right-4 top-4 rounded-full bg-gold px-3.5 py-1 font-display text-2xl text-ink shadow-lg">{euros(sv.price_cents)}</span>
-                </div>
-                <div className="relative -mt-6 p-5 pt-0">
-                  <h3 className="font-display text-3xl tracking-wide text-white">{sv.name}</h3>
-                  {sv.description && <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{sv.description}</p>}
-                  <div className="mt-5 flex items-center justify-between border-t border-white/5 pt-4">
-                    <span className="flex items-center gap-1.5 text-sm text-zinc-400">
-                      <Clock className="h-4 w-4 text-gold" /> {sv.duration_minutes} min
-                    </span>
-                    <span className="flex items-center gap-1 text-sm font-bold text-gold transition group-hover:gap-2">
-                      Reservar <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="border-y border-white/5 bg-ink-800/50">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-2">
-          <div className="relative">
-            <img src={POSTER} alt="Cartel de Juan Barber" loading="lazy" className="aspect-[4/5] w-full rounded-3xl object-cover ring-1 ring-white/10" />
-            <div className="absolute -bottom-5 -right-2 flex items-center gap-3 rounded-2xl border border-gold/30 bg-ink/90 p-3 pr-5 backdrop-blur sm:-right-6">
-              <LogoMark className="h-11 w-11" />
-              <div>
-                <p className="font-display text-2xl tracking-[0.15em] text-white">JUAN BARBER</p>
-                <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-400">Estilo · Precisión · Detalle</p>
-              </div>
-            </div>
-          </div>
-          <div>
-            <SectionHead kicker="Así trabajamos" title="Reserva en 1 minuto" center={false} />
-            <ol className="mt-8 space-y-5">
-              {[
-                { icon: Scissors, t: 'Elige tu servicio', d: 'Corte, fade, barba o combinado. Precio y duración claros desde el principio.' },
-                { icon: CalendarCheck, t: 'Escoge día y hora', d: 'Solo ves las horas libres de verdad, actualizadas al momento.' },
-                { icon: ShieldCheck, t: 'Confirma sin registro', d: 'Nombre y teléfono, nada más. Te esperamos sin colas.' }
-              ].map((x, i) => (
-                <li key={x.t} className="flex gap-4">
-                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold/10 text-gold ring-1 ring-gold/30">
-                    <x.icon className="h-5 w-5" />
-                    <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[11px] font-bold text-ink">{i + 1}</span>
-                  </span>
-                  <div>
-                    <p className="text-lg font-bold">{x.t}</p>
-                    <p className="text-sm text-zinc-400">{x.d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <Link to="/reservar" className="btn-gold mt-8">
-              Empezar reserva <ArrowRight className="h-5 w-5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {galleryImgs.length > 0 && (
-        <section id="galeria" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-          <SectionHead kicker="Nuestro trabajo" title="Galería" />
-          <div className="mt-12 grid auto-rows-[180px] grid-cols-2 gap-3 sm:auto-rows-[240px] md:grid-cols-4">
-            {galleryImgs.slice(0, 8).map((g, i) => (
-              <figure key={g.src} className={`group relative overflow-hidden rounded-2xl ${i === 0 ? 'row-span-2 md:col-span-2' : ''}`}>
-                <img src={g.src} alt={g.alt} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-              </figure>
-            ))}
-          </div>
-          {s?.instagram && (
-            <div className="mt-8 text-center">
-              <a href={`https://instagram.com/${s.instagram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className="btn-outline">
-                <Instagram className="h-5 w-5" /> Más en @{s.instagram.replace(/^@/, '')}
+            {wa && (
+              <a href={waLink(wa, 'Hola Juan, quería información para una cita.')} target="_blank" rel="noreferrer" className="btn-outline px-6 py-3.5 text-base">
+                <WhatsAppIcon className="h-5 w-5 text-emerald-400" /> WhatsApp
               </a>
+            )}
+          </div>
+        </section>
+
+        <section className="card grid grid-cols-4 gap-1 px-2 py-5">
+          {[
+            { icon: <Scissors className="h-7 w-7" strokeWidth={1.6} />, t: 'Cortes clásicos y modernos' },
+            { icon: <BeardIcon />, t: 'Arreglo de barba' },
+            { icon: <Gem className="h-7 w-7" strokeWidth={1.6} />, t: 'Calidad garantizada' },
+            { icon: <Clock className="h-7 w-7" strokeWidth={1.6} />, t: 'Atención personalizada' }
+          ].map((f) => (
+            <div key={f.t} className="flex flex-col items-center gap-2 text-center">
+              <span className="text-bone">{f.icon}</span>
+              <span className="text-[12px] leading-tight text-zinc-300 sm:text-sm">{f.t}</span>
+            </div>
+          ))}
+        </section>
+
+        <section id="reservar" className="scroll-mt-20 pt-12">
+          <h2 className="section-title">Reserva tu cita</h2>
+          <p className="mt-1 text-zinc-400">Elige el servicio, el día y la hora que mejor se adapte a ti.</p>
+
+          <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5">
+            {services.data?.map((sv) => (
+              <button
+                key={sv.id}
+                onClick={() => {
+                  setServiceId(sv.id)
+                  setSlot(null)
+                }}
+                className={`shrink-0 rounded-xl border px-4 py-2.5 text-left transition ${sv.id === serviceId ? 'border-accent bg-accent/10' : 'border-white/[0.06] bg-ink-800'}`}
+              >
+                <span className="block text-sm font-semibold">{sv.name}</span>
+                <span className="block text-xs text-zinc-400">
+                  {euros(sv.price_cents)} · {sv.duration_minutes} min
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 flex items-stretch gap-2">
+            {dayIdx > 0 && (
+              <button onClick={() => setDayIdx(Math.max(0, dayIdx - 5))} className="chip flex items-center px-2" aria-label="Días anteriores">
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+            <div className="grid flex-1 grid-cols-5 gap-2">
+              {visibleDays.map((d) => (
+                <button
+                  key={d}
+                  onClick={() => {
+                    setDay(d)
+                    setSlot(null)
+                  }}
+                  className={`chip py-2 ${d === day ? 'chip-active' : ''}`}
+                >
+                  <span className="block text-xs opacity-80">{DAY_SHORT[weekdayOf(d)]}</span>
+                  <span className="block text-xl font-bold">{Number(d.slice(8))}</span>
+                </button>
+              ))}
+            </div>
+            {(openDays.data?.length ?? 0) > dayIdx + 5 && (
+              <button onClick={() => setDayIdx(dayIdx + 5)} className="chip flex items-center px-2" aria-label="Más días">
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          <div className="mt-3 min-h-[52px]">
+            {slots.loading ? (
+              <Spinner />
+            ) : slots.data && slots.data.length > 0 ? (
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                {slots.data.slice(0, 12).map((t) => (
+                  <button key={t} onClick={() => setSlot(t)} className={`chip ${slot === t ? 'chip-active' : ''}`}>
+                    {fmtTime(t, tz)}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-xl bg-ink-800 px-4 py-3 text-sm text-zinc-400">No quedan horas libres este día.</p>
+            )}
+            {slots.data && slots.data.length > 12 && (
+              <Link to={`/reservar?servicio=${serviceId}&fecha=${day}`} className="mt-2 inline-block text-sm font-medium text-accent">
+                Ver todas las horas →
+              </Link>
+            )}
+          </div>
+
+          <button onClick={confirm} disabled={!slot} className="btn-primary mt-4 w-full py-3.5 text-base">
+            Confirmar reserva <ArrowRight className="h-5 w-5" />
+          </button>
+        </section>
+
+        <section id="servicios" className="scroll-mt-20 pt-16">
+          <h2 className="section-title">Servicios y precios</h2>
+          {services.loading ? (
+            <Spinner />
+          ) : (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {services.data?.map((sv) => (
+                <Link key={sv.id} to={`/reservar?servicio=${sv.id}`} className="card flex items-center gap-4 p-3 transition hover:border-white/15">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-700">
+                    {sv.image_url ? <img src={sv.image_url} alt={sv.name} loading="lazy" className="h-full w-full object-cover" /> : <Scissors className="m-6 h-8 w-8 text-zinc-500" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold text-white">{sv.name}</h3>
+                      <span className="shrink-0 font-semibold text-white">{euros(sv.price_cents)}</span>
+                    </div>
+                    {sv.description && <p className="mt-0.5 line-clamp-2 text-sm text-zinc-400">{sv.description}</p>}
+                    <p className="mt-1.5 flex items-center gap-1 text-xs text-zinc-500">
+                      <Clock className="h-3.5 w-3.5" /> {sv.duration_minutes} min
+                    </p>
+                  </div>
+                </Link>
+              ))}
             </div>
           )}
         </section>
-      )}
 
-      <section id="horarios" className="border-t border-white/5 bg-ink-800/50">
-        <div className="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-5 py-20 md:grid-cols-2">
-          <div>
-            <SectionHead kicker="Cuándo venir" title="Horarios" center={false} />
-            <div className="mt-8 overflow-hidden rounded-3xl border border-white/[0.07] bg-ink">
+        {galleryImgs.length > 0 && (
+          <section id="galeria" className="scroll-mt-20 pt-16">
+            <h2 className="section-title">Galería</h2>
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {galleryImgs.slice(0, 9).map((g) => (
+                <figure key={g.id} className="aspect-square overflow-hidden rounded-xl bg-ink-800">
+                  <img src={g.image_url} alt={g.caption || 'Trabajo de Juan Barber'} loading="lazy" className="h-full w-full object-cover" />
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="grid gap-8 pb-16 pt-16 md:grid-cols-2">
+          <div id="horarios" className="scroll-mt-20">
+            <h2 className="section-title">Horarios</h2>
+            <div className="card mt-5 divide-y divide-white/[0.06]">
               {hours.loading && <Spinner />}
               {orderedHours.map((h) => {
                 const br = hours.data!.breaks.filter((b) => b.weekday === h.weekday)
-                const today = new Date().getDay() === h.weekday
+                const isToday = weekdayOf(today) === h.weekday
                 return (
-                  <div key={h.weekday} className={`flex items-center justify-between border-b border-white/5 px-5 py-4 last:border-0 ${today ? 'bg-gold/[0.06]' : ''}`}>
-                    <span className="flex items-center gap-2 font-semibold">
+                  <div key={h.weekday} className="flex items-center justify-between px-4 py-3.5">
+                    <span className={`font-medium ${isToday ? 'text-accent' : ''}`}>
                       {WEEKDAY_NAMES[h.weekday]}
-                      {today && <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase text-ink">Hoy</span>}
+                      {isToday && <span className="ml-2 text-xs text-accent">Hoy</span>}
                     </span>
                     {h.is_open ? (
-                      <span className="text-right tabular-nums text-zinc-200">
+                      <span className="text-right tabular-nums text-zinc-300">
                         {hhmm(h.open_time)} – {hhmm(h.close_time)}
                         {br.map((b) => (
                           <span key={b.id} className="block text-xs text-zinc-500">
-                            Descanso {hhmm(b.start_time)}–{hhmm(b.end_time)}
+                            Cerrado {hhmm(b.start_time)}–{hhmm(b.end_time)}
                           </span>
                         ))}
                       </span>
                     ) : (
-                      <span className="font-semibold text-barber-red">Cerrado</span>
+                      <span className="text-zinc-500">Cerrado</span>
                     )}
                   </div>
                 )
@@ -301,94 +303,44 @@ export default function Home() {
           </div>
 
           <div id="contacto" className="scroll-mt-20">
-            <SectionHead kicker="Dónde estamos" title="Contacto" center={false} />
-            <div className="mt-8 space-y-3">
+            <h2 className="section-title">Contacto</h2>
+            <div className="card mt-5 divide-y divide-white/[0.06]">
               {s?.address && (
-                <a href={s.maps_url || `https://maps.google.com/?q=${encodeURIComponent(s.address)}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-ink p-4 transition hover:border-gold/40">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold/10 text-gold">
-                    <MapPin className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="block text-xs uppercase tracking-wider text-zinc-500">Dirección</span>
-                    {s.address}
-                  </span>
+                <a href={s.maps_url || `https://maps.google.com/?q=${encodeURIComponent(s.address)}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3.5">
+                  <MapPin className="h-5 w-5 text-zinc-400" strokeWidth={1.8} /> <span className="flex-1">{s.address}</span> <ChevronRight className="h-4 w-4 text-zinc-600" />
                 </a>
               )}
               {s?.phone && (
-                <a href={`tel:${s.phone}`} className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-ink p-4 transition hover:border-gold/40">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold/10 text-gold">
-                    <Phone className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="block text-xs uppercase tracking-wider text-zinc-500">Teléfono</span>
-                    {s.phone}
-                  </span>
+                <a href={`tel:${s.phone}`} className="flex items-center gap-3 px-4 py-3.5">
+                  <Phone className="h-5 w-5 text-zinc-400" strokeWidth={1.8} /> <span className="flex-1">{s.phone}</span> <ChevronRight className="h-4 w-4 text-zinc-600" />
                 </a>
               )}
               {wa && (
-                <a href={waLink(wa, 'Hola Juan, quería información para una cita.')} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-ink p-4 transition hover:border-emerald-500/40">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
-                    <WhatsAppIcon className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="block text-xs uppercase tracking-wider text-zinc-500">WhatsApp</span>
-                    Escríbenos
-                  </span>
+                <a href={waLink(wa)} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3.5">
+                  <WhatsAppIcon className="h-5 w-5 text-emerald-400" /> <span className="flex-1">WhatsApp</span> <ChevronRight className="h-4 w-4 text-zinc-600" />
                 </a>
               )}
               {s?.instagram && (
-                <a href={`https://instagram.com/${s.instagram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-ink p-4 transition hover:border-gold/40">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold/10 text-gold">
-                    <Instagram className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="block text-xs uppercase tracking-wider text-zinc-500">Instagram</span>@{s.instagram.replace(/^@/, '')}
-                  </span>
+                <a href={`https://instagram.com/${s.instagram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3.5">
+                  <Instagram className="h-5 w-5 text-zinc-400" strokeWidth={1.8} /> <span className="flex-1">@{s.instagram.replace(/^@/, '')}</span> <ChevronRight className="h-4 w-4 text-zinc-600" />
                 </a>
               )}
+              {!s?.address && !s?.phone && !wa && !s?.instagram && <p className="px-4 py-3.5 text-sm text-zinc-500">Pronto publicaremos nuestros datos de contacto.</p>}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(244,180,26,0.14),transparent_60%)]" />
-        <div className="pole-stripes absolute inset-x-0 top-0 h-1 opacity-80" />
-        <div className="relative mx-auto max-w-3xl px-6 py-20 text-center">
-          <Sparkles className="mx-auto h-8 w-8 text-gold" />
-          <h2 className="mt-4 font-display text-5xl tracking-wide text-white sm:text-6xl">¿Listo para tu próximo corte?</h2>
-          <p className="mt-3 text-zinc-300">Elige hora en segundos. Sin llamadas, sin esperas.</p>
-          <Link to="/reservar" className="btn-gold mt-8 px-8 py-4 text-lg">
-            <CalendarDays className="h-5 w-5" /> Reservar ahora
-          </Link>
-        </div>
-      </section>
-
-      <footer className="border-t border-white/5 py-12 pb-32 md:pb-12">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-5 md:flex-row md:justify-between">
+      <footer className="border-t border-white/[0.06] py-8">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-5 text-center md:flex-row md:justify-between">
           <Logo size="sm" />
-          <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber · Todos los derechos reservados</p>
+          <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber</p>
           <Link to="/admin" className="text-xs text-zinc-600 hover:text-zinc-400">
             Acceso propietario
           </Link>
         </div>
       </footer>
 
-      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 bg-gradient-to-t from-ink via-ink/95 to-transparent px-4 pb-3 pt-8 md:hidden">
-        <Link to="/reservar" className="btn-gold flex-1 py-3.5 text-base">
-          <CalendarDays className="h-5 w-5" /> Reservar cita
-        </Link>
-        {wa && (
-          <a href={waLink(wa, 'Hola Juan, quería información para una cita.')} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg">
-            <WhatsAppIcon className="h-6 w-6" />
-          </a>
-        )}
-      </div>
-      {wa && (
-        <a href={waLink(wa)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="fixed bottom-6 right-6 z-30 hidden h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xl transition hover:scale-105 md:flex">
-          <WhatsAppIcon className="h-7 w-7" />
-        </a>
-      )}
     </div>
   )
 }

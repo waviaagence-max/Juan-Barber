@@ -534,3 +534,6 @@ select * from (values
   ('Degradado premium', 'Fade a navaja, diseño opcional y acabado premium.', 1800, 45, 4)
 ) v(name, description, price_cents, duration_minutes, sort_order)
 where not exists (select 1 from public.services);
+
+alter table public.bookings add column if not exists reminder_sent_at timestamptz;
+alter table public.business_settings add column if not exists reminder_template text not null default 'Hola {nombre} 👋 Te recordamos tu cita en Juan Barber el {fecha} a las {hora} para {servicio}. Si no puedes venir, avísanos respondiendo a este mensaje. ¡Te esperamos! 💈';
