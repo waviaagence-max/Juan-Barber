@@ -3,22 +3,12 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarCheck, CalendarDays, Clock, Instagram, MapPin, Menu, Phone, Scissors, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
-import { Logo, Spinner, WhatsAppIcon } from '../../components/ui'
+import { Logo, LogoMark, Spinner, WhatsAppIcon } from '../../components/ui'
 import { WEEKDAY_NAMES, euros, hhmm, waLink } from '../../lib/format'
 import type { BusinessBreak, BusinessHour, GalleryImage, Service } from '../../lib/types'
 
 const base = import.meta.env.BASE_URL
-const unsplash = (id: string, w = 1600) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`
-const HERO = unsplash('photo-1759134198561-e2041049419c', 2000)
-const STUDIO = unsplash('photo-1773904215697-e6c21fc27ac2', 1400)
 const POSTER = `${base}images/cartel.jpg`
-const DEFAULT_GALLERY = [
-  unsplash('photo-1541533848490-bc8115cd6522', 900),
-  unsplash('photo-1599351431202-1e0f0137899a', 900),
-  unsplash('photo-1634302104565-cc698ee83144', 900),
-  unsplash('photo-1585747860715-2ba37e788b70', 900),
-  unsplash('photo-1517832606299-7ae9b720a186', 900)
-]
 
 function SectionHead({ kicker, title, center = true }: { kicker: string; title: string; center?: boolean }) {
   return (
@@ -59,7 +49,7 @@ export default function Home() {
   }, [])
 
   const s = settings.data
-  const hero = s?.hero_image_url || HERO
+  const hero = s?.hero_image_url || null
   const wa = s?.whatsapp || s?.phone
   const tagline = s?.tagline || 'Tu barbería de confianza'
   const words = tagline.split(' ')
@@ -67,14 +57,9 @@ export default function Home() {
   const orderedHours = hours.data ? ([1, 2, 3, 4, 5, 6, 0].map((d) => hours.data!.hours.find((h) => h.weekday === d)).filter(Boolean) as BusinessHour[]) : []
   const openDays = orderedHours.filter((h) => h.is_open)
   const minPrice = services.data?.length ? Math.min(...services.data.map((x) => x.price_cents)) : null
-  const galleryImgs = gallery.data && gallery.data.length > 0 ? gallery.data.map((g) => ({ src: g.image_url, alt: g.caption || 'Trabajo de Juan Barber' })) : DEFAULT_GALLERY.map((src) => ({ src, alt: 'Corte de pelo en barbería' }))
+  const galleryImgs = (gallery.data ?? []).map((g) => ({ src: g.image_url, alt: g.caption || 'Trabajo de Juan Barber' }))
 
-  const nav = [
-    ['Servicios', '#servicios'],
-    ['Galería', '#galeria'],
-    ['Horarios', '#horarios'],
-    ['Contacto', '#contacto']
-  ]
+  const nav = [['Servicios', '#servicios'], ...(galleryImgs.length ? [['Galería', '#galeria']] : []), ['Horarios', '#horarios'], ['Contacto', '#contacto']]
   const scrollTo = (id: string) => {
     setMenu(false)
     document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' })
@@ -126,9 +111,21 @@ export default function Home() {
       )}
 
       <section className="relative flex min-h-[100svh] items-end overflow-hidden">
-        <img src={hero} alt="Barbería Juan Barber" className="absolute inset-0 h-full w-full scale-105 object-cover" fetchPriority="high" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-black/40" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" />
+        {hero ? (
+          <>
+            <img src={hero} alt="Juan Barber" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-black/40" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" />
+          </>
+        ) : (
+          <>
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,rgba(244,180,26,0.16),transparent_55%),radial-gradient(ellipse_at_10%_90%,rgba(31,78,168,0.14),transparent_50%)]" />
+            <div className="absolute inset-0 opacity-[0.04] [background-image:repeating-linear-gradient(135deg,#fff_0_1px,transparent_1px_14px)]" />
+            <div className="pointer-events-none absolute right-[-12%] top-24 hidden w-[46%] max-w-xl rotate-3 md:block">
+              <img src={POSTER} alt="Cartel de Juan Barber" className="w-full rounded-3xl shadow-2xl ring-1 ring-white/10" />
+            </div>
+          </>
+        )}
         <div className="relative mx-auto w-full max-w-6xl px-6 pb-16 pt-32 sm:pb-24">
           <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-black/40 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold backdrop-blur">
             <Scissors className="h-3.5 w-3.5" /> Barbería · Cortes masculinos
@@ -186,8 +183,8 @@ export default function Home() {
                   {sv.image_url ? (
                     <img src={sv.image_url} alt={sv.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
                   ) : (
-                    <div className="flex h-full items-center justify-center bg-ink-700 text-gold/60">
-                      <Scissors className="h-10 w-10" />
+                    <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_50%_40%,rgba(244,180,26,0.12),transparent_60%)] bg-ink-700">
+                      <LogoMark className="h-20 w-20 opacity-90" />
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-800 via-transparent to-transparent" />
@@ -214,10 +211,13 @@ export default function Home() {
       <section className="border-y border-white/5 bg-ink-800/50">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-2">
           <div className="relative">
-            <img src={STUDIO} alt="Interior de la barbería" loading="lazy" className="aspect-[4/5] w-full rounded-3xl object-cover" />
-            <div className="absolute -bottom-5 -right-2 rounded-2xl border border-gold/30 bg-ink/90 p-4 backdrop-blur sm:-right-6">
-              <p className="font-script text-3xl text-gold">Juan Barber</p>
-              <p className="text-xs uppercase tracking-widest text-zinc-400">Estilo · Precisión · Detalle</p>
+            <img src={POSTER} alt="Cartel de Juan Barber" loading="lazy" className="aspect-[4/5] w-full rounded-3xl object-cover ring-1 ring-white/10" />
+            <div className="absolute -bottom-5 -right-2 flex items-center gap-3 rounded-2xl border border-gold/30 bg-ink/90 p-3 pr-5 backdrop-blur sm:-right-6">
+              <LogoMark className="h-11 w-11" />
+              <div>
+                <p className="font-display text-2xl tracking-[0.15em] text-white">JUAN BARBER</p>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-400">Estilo · Precisión · Detalle</p>
+              </div>
             </div>
           </div>
           <div>
@@ -247,27 +247,25 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="galeria" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-        <SectionHead kicker="Nuestro trabajo" title="Galería" />
-        <div className="mt-12 grid auto-rows-[160px] grid-cols-2 gap-3 sm:auto-rows-[220px] md:grid-cols-4">
-          <figure className="relative row-span-2 overflow-hidden rounded-2xl md:col-span-1">
-            <img src={POSTER} alt="Cartel de Juan Barber" loading="lazy" className="h-full w-full object-cover" />
-          </figure>
-          {galleryImgs.slice(0, 7).map((g, i) => (
-            <figure key={g.src} className={`group relative overflow-hidden rounded-2xl ${i === 0 ? 'col-span-1 row-span-2 md:col-span-2' : ''}`}>
-              <img src={g.src} alt={g.alt} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 transition group-hover:opacity-100" />
-            </figure>
-          ))}
-        </div>
-        {s?.instagram && (
-          <div className="mt-8 text-center">
-            <a href={`https://instagram.com/${s.instagram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className="btn-outline">
-              <Instagram className="h-5 w-5" /> Más en @{s.instagram.replace(/^@/, '')}
-            </a>
+      {galleryImgs.length > 0 && (
+        <section id="galeria" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+          <SectionHead kicker="Nuestro trabajo" title="Galería" />
+          <div className="mt-12 grid auto-rows-[180px] grid-cols-2 gap-3 sm:auto-rows-[240px] md:grid-cols-4">
+            {galleryImgs.slice(0, 8).map((g, i) => (
+              <figure key={g.src} className={`group relative overflow-hidden rounded-2xl ${i === 0 ? 'row-span-2 md:col-span-2' : ''}`}>
+                <img src={g.src} alt={g.alt} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+              </figure>
+            ))}
           </div>
-        )}
-      </section>
+          {s?.instagram && (
+            <div className="mt-8 text-center">
+              <a href={`https://instagram.com/${s.instagram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className="btn-outline">
+                <Instagram className="h-5 w-5" /> Más en @{s.instagram.replace(/^@/, '')}
+              </a>
+            </div>
+          )}
+        </section>
+      )}
 
       <section id="horarios" className="border-t border-white/5 bg-ink-800/50">
         <div className="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-5 py-20 md:grid-cols-2">
@@ -354,8 +352,8 @@ export default function Home() {
       </section>
 
       <section className="relative overflow-hidden">
-        <img src={unsplash('photo-1585747860715-2ba37e788b70', 1800)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-ink/85" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(244,180,26,0.14),transparent_60%)]" />
+        <div className="pole-stripes absolute inset-x-0 top-0 h-1 opacity-80" />
         <div className="relative mx-auto max-w-3xl px-6 py-20 text-center">
           <Sparkles className="mx-auto h-8 w-8 text-gold" />
           <h2 className="mt-4 font-display text-5xl tracking-wide text-white sm:text-6xl">¿Listo para tu próximo corte?</h2>

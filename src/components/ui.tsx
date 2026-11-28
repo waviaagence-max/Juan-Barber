@@ -14,16 +14,32 @@ export function BarberPole({ className = 'h-12 w-4' }: { className?: string }) {
   )
 }
 
-export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
-  const s = { sm: 'text-2xl', md: 'text-4xl', lg: 'text-6xl' }[size]
-  const pole = { sm: 'h-8 w-2.5', md: 'h-12 w-3.5', lg: 'h-20 w-5' }[size]
+export function LogoMark({ className = 'h-10 w-10' }: { className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 select-none">
-      <span className={`font-script leading-[0.85] -rotate-6 ${s}`}>
-        <span className="block text-white drop-shadow-[2px_2px_0_#C8102E]">Juan</span>
-        <span className="-mt-1 block pl-[0.4em] text-gold drop-shadow-[2px_2px_0_#000]">Barber</span>
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <circle cx="24" cy="24" r="22.5" fill="#0A0A0B" stroke="#F4B41A" strokeWidth="1.5" />
+      <circle cx="24" cy="24" r="18.5" fill="none" stroke="#F4B41A" strokeOpacity="0.35" strokeWidth="0.75" />
+      <text x="24" y="28.5" textAnchor="middle" fontFamily="'Bebas Neue', Impact, sans-serif" fontSize="17" letterSpacing="1" fill="#F4B41A">
+        JB
+      </text>
+      <rect x="17" y="32.5" width="4.6" height="1.6" rx="0.8" fill="#C8102E" />
+      <rect x="21.7" y="32.5" width="4.6" height="1.6" rx="0.8" fill="#F5F1E8" />
+      <rect x="26.4" y="32.5" width="4.6" height="1.6" rx="0.8" fill="#1F4EA8" />
+    </svg>
+  )
+}
+
+export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+  const mark = { sm: 'h-9 w-9', md: 'h-12 w-12', lg: 'h-20 w-20' }[size]
+  const name = { sm: 'text-[1.35rem]', md: 'text-3xl', lg: 'text-5xl' }[size]
+  const sub = { sm: 'text-[0.55rem]', md: 'text-[0.7rem]', lg: 'text-sm' }[size]
+  return (
+    <span className="inline-flex select-none items-center gap-2.5">
+      <LogoMark className={mark} />
+      <span className="flex flex-col leading-none">
+        <span className={`font-display tracking-[0.2em] text-white ${name}`}>JUAN</span>
+        <span className={`mt-0.5 font-sans font-bold uppercase tracking-[0.5em] text-gold ${sub}`}>Barber</span>
       </span>
-      <BarberPole className={pole} />
     </span>
   )
 }
