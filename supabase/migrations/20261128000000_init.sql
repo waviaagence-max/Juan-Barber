@@ -430,6 +430,11 @@ from public.customers c
 left join public.bookings b on b.customer_id = c.id
 group by c.id;
 
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.services, public.business_hours, public.business_breaks, public.gallery_images, public.business_settings to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant select on public.customer_stats to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.business_settings enable row level security;
 alter table public.services enable row level security;
