@@ -1,15 +1,19 @@
 import { Link } from 'react-router-dom'
-import { Bell, CalendarDays, Check, ChevronRight, Clock, TrendingUp } from 'lucide-react'
+import { Bell, CalendarDays, Check, ChevronRight, TrendingUp } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
 import { ErrorBox, Spinner, StatusBadge } from '../../components/ui'
-import { PageHeader } from './AdminLayout'
 import { STATUS_DOT, addDays, dayKey, dayRangeUtc, euros, fmtDayLabel, fmtTime, startOfWeek, todayKey } from '../../lib/format'
 import type { Booking } from '../../lib/types'
 
+function greeting() {
+  const h = new Date().getHours()
+  return h < 13 ? 'Buenos días, Juan' : h < 21 ? 'Buenas tardes, Juan' : 'Buenas noches, Juan'
+}
+
 export default function Dashboard() {
-  const { tz, data: settings } = useSettings()
+  const { tz } = useSettings()
   const today = todayKey(tz)
   const weekStart = startOfWeek(today)
   const { data, loading, error, reload } = useAsync(async () => {
@@ -63,27 +67,42 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageHeader title="Dashboard" action={<span className="text-sm text-zinc-400">{settings?.name}</span>} />
+      <div className="relative mb-4 overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-br from-ink-700 via-ink-800 to-ink p-5">
+        <div className="pole-stripes absolute -right-10 top-0 h-full w-6 rotate-12 opacity-40" />
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">{greeting()}</p>
+        <h1 className="mt-1 font-display text-4xl leading-none tracking-wide sm:text-5xl">{fmtDayLabel(today)}</h1>
+        {data.next ? (
+          <Link to={`/admin/citas/${data.next.id}`} className="mt-5 flex items-center gap-4 rounded-2xl bg-black/30 p-3 ring-1 ring-white/10 backdrop-blur">
+            <span className="flex h-14 w-16 flex-col items-center justify-center rounded-xl bg-gold text-ink">
+              <span className="text-[10px] font-bold uppercase">{dayKey(data.next.starts_at, tz) === today ? 'Hoy' : fmtDayLabel(dayKey(data.next.starts_at, tz)).slice(0, 3)}</span>
+              <span className="font-display text-2xl leading-none">{fmtTime(data.next.starts_at, tz)}</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs uppercase tracking-wider text-zinc-400">Próxima cita</span>
+              <span className="block truncate text-lg font-bold">{data.next.customer_name}</span>
+              <span className="block truncate text-sm text-zinc-400">{data.next.service_name}</span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-gold" />
+          </Link>
+        ) : (
+          <p className="mt-4 text-sm text-zinc-400">No tienes citas próximas.</p>
+        )}
+      </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <div className="card flex flex-col items-center py-4 text-center">
-          <CalendarDays className="h-6 w-6 text-gold" />
-          <span className="mt-1 text-xs text-zinc-400">Hoy</span>
-          <span className="font-display text-4xl">{todays.length}</span>
-          <span className="text-xs text-zinc-500">citas</span>
-        </div>
-        <Link to={data.next ? `/admin/citas/${data.next.id}` : '/admin/calendario'} className="card flex flex-col items-center py-4 text-center">
-          <Clock className="h-6 w-6 text-gold" />
-          <span className="mt-1 text-xs text-zinc-400">Próxima</span>
-          <span className="font-display text-4xl">{data.next ? fmtTime(data.next.starts_at, tz) : '—'}</span>
-          <span className="line-clamp-1 px-1 text-xs text-zinc-500">{data.next ? (dayKey(data.next.starts_at, tz) === today ? data.next.customer_name : fmtDayLabel(dayKey(data.next.starts_at, tz)).split(' ')[0]) : 'sin citas'}</span>
-        </Link>
-        <div className="card flex flex-col items-center py-4 text-center">
-          <TrendingUp className="h-6 w-6 text-gold" />
-          <span className="mt-1 text-xs text-zinc-400">Semana</span>
-          <span className="font-display text-4xl">{active.length}</span>
-          <span className="text-xs text-zinc-500">reservas</span>
-        </div>
+        {[
+          { icon: CalendarDays, label: 'Hoy', value: String(todays.length), sub: 'citas', to: '/admin/calendario?vista=day' },
+          { icon: Bell, label: 'Pendientes', value: String(data.pending.length), sub: 'por confirmar', to: '/admin/calendario' },
+          { icon: TrendingUp, label: 'Semana', value: String(active.length), sub: 'reservas', to: '/admin/calendario?vista=week' }
+        ].map((k) => (
+          <Link key={k.label} to={k.to} className="card flex flex-col p-3.5 transition hover:border-gold/30">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/10 text-gold">
+              <k.icon className="h-[18px] w-[18px]" />
+            </span>
+            <span className="mt-3 font-display text-4xl leading-none">{k.value}</span>
+            <span className="mt-1 text-xs text-zinc-400">{k.label} · {k.sub}</span>
+          </Link>
+        ))}
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
