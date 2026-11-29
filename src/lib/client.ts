@@ -66,8 +66,19 @@ function friendly(message: string) {
 }
 
 export async function cancelMyBooking(id: string) {
-  const { error } = await supabase.rpc('cancel_my_booking', { p_id: id })
-  if (error) throw new Error(friendly(error.message))
+  const { data, error } = await supabase.functions.invoke('cancel-booking', { body: { booking_id: id } })
+  if (error) {
+    const ctx = (error as { context?: Response }).context
+    let msg = 'No se pudo cancelar la cita'
+    try {
+      const b = await ctx?.json()
+      if (b?.error) msg = b.error
+    } catch {
+      msg = friendly(error.message)
+    }
+    throw new Error(msg)
+  }
+  return data
 }
 
 export async function rateBooking(id: string, rating: number, comment: string) {

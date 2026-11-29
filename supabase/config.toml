@@ -17,5 +17,8 @@ enable_signup = false
 [functions.create-booking]
 verify_jwt = false
 
+[functions.cancel-booking]
+verify_jwt = false
+
 [functions.send-push]
 verify_jwt = false

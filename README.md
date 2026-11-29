@@ -92,6 +92,7 @@ supabase secrets set RESEND_API_KEY="re_..." EMAIL_FROM="Juan Barber <avisos@tud
 
 supabase functions deploy create-booking --no-verify-jwt
 supabase functions deploy send-push --no-verify-jwt
+supabase functions deploy cancel-booking --no-verify-jwt
 ```
 
 `--no-verify-jwt` es correcto: `create-booking` es público (protegido con validación, honeypot, rate limit y RLS) y `send-push` valida él mismo la sesión y que el usuario sea propietario. `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta Supabase automáticamente.
