@@ -1,3 +1,4 @@
+import ErrorBoundary from './components/ErrorBoundary'
 import { Snow } from './components/Xmas'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -82,6 +83,7 @@ export default function App() {
   return (
     <>
     <Snow />
+    <ErrorBoundary key={location.pathname}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
@@ -124,6 +126,7 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </ErrorBoundary>
     </>
   )
 }

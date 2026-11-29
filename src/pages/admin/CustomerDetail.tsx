@@ -13,13 +13,13 @@ export default function CustomerDetail() {
   const { id } = useParams()
   const { tz } = useSettings()
   const { data, loading, error, reload } = useAsync(async () => {
-    useBookingsRealtime(reload)
-  const [c, b] = await Promise.all([
+    const [c, b] = await Promise.all([
       supabase.from('customer_stats').select('*').eq('id', id!).single(),
       supabase.from('bookings').select('*').eq('customer_id', id!).order('starts_at', { ascending: false })
     ])
     return { customer: unwrap(c) as CustomerStats, bookings: unwrap(b) as Booking[] }
   }, [id])
+  useBookingsRealtime(reload)
 
   const [notes, setNotes] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -55,7 +55,7 @@ export default function CustomerDetail() {
       <PageHeader title="Cliente" back />
       <div className="flex flex-col items-center text-center">
         <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-accent bg-accent/15 font-display text-4xl text-accent">
-          {c.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
+          {(c.name ?? '').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
         </span>
         <h2 className="mt-3 text-2xl font-bold">{c.name}</h2>
         <p className="text-zinc-400">{c.phone}</p>

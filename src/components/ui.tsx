@@ -334,9 +334,11 @@ export function WhatsAppIcon({ className = 'h-5 w-5' }: { className?: string }) 
 }
 
 export function CountUp({ text, ms = 900 }: { text: string; ms?: number }) {
-  const m = text.match(/-?[\d.]+(?:,\d+)?/)
-  const dec = m && m[0].includes(',') ? m[0].split(',')[1].length : 0
-  const target = m ? parseFloat(m[0].replace(/\./g, '').replace(',', '.')) : 0
+  const m = text.match(/-?\d[\d.]*(?:,\d+)?/)
+  const raw = m ? m[0] : ''
+  const es = raw.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(raw)
+  const dec = es ? (raw.split(',')[1]?.length ?? 0) : (raw.split('.')[1]?.length ?? 0)
+  const target = m ? parseFloat(es ? raw.replace(/\./g, '').replace(',', '.') : raw) : 0
   const [v, setV] = useState(target)
   const from = useRef(0)
   useEffect(() => {
@@ -363,6 +365,6 @@ export function CountUp({ text, ms = 900 }: { text: string; ms?: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, ms])
   if (!m) return <>{text}</>
-  const num = v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+  const num = es ? v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)
   return <span className="tabular-nums">{text.slice(0, m.index) + num + text.slice(m.index! + m[0].length)}</span>
 }
