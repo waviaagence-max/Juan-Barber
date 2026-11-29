@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { LOGO_SRC } from './ui'
+import { SantaHat } from './Xmas'
 
 const DEPTH = 9
 
@@ -55,6 +56,7 @@ export default function Logo3D({ className = '' }: { className?: string }) {
           <img src={LOGO_SRC} alt="" aria-hidden className="l-layer l-back" style={{ transform: `translateZ(${-(DEPTH + 1) * 1.6}px) rotateY(180deg)` }} />
           <div className="l-front relative" style={{ transform: 'translateZ(1px)' }}>
             <img src={LOGO_SRC} alt="Juan Barber" />
+            <SantaHat />
             <span className="pole-glass" aria-hidden>
               <span className="pole-spin" />
               <span className="pole-shade" />

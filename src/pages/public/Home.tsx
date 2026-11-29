@@ -7,6 +7,7 @@ import { Logo, Seg, Spinner, WhatsAppIcon } from '../../components/ui'
 import { useSwipe, viewTransition } from '../../lib/gestures'
 import { haptic } from '../../lib/haptics'
 import Logo3D from '../../components/Logo3D'
+import { Snow } from '../../components/Xmas'
 import { DEFAULT_TZ, WEEKDAY_NAMES, addDays, euros, fmtTime, hhmm, todayKey, waLink, weekdayOf } from '../../lib/format'
 import type { BusinessBreak, BusinessHour, GalleryImage, PublicSettings, Service } from '../../lib/types'
 
@@ -65,6 +66,7 @@ export function PublicLayout() {
 
   return (
     <div className="min-h-screen bg-ink text-bone">
+      <Snow />
       <header style={{ transform: hidden ? 'translateY(-100%)' : undefined }} className="pt-safe sticky top-0 z-40 transition-transform duration-300 border-b border-white/[0.06] bg-black/60 backdrop-blur-2xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
           <Link to="/" aria-label="Juan Barber">

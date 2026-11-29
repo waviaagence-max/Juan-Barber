@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { haptic } from '../lib/haptics'
+import { SantaHat } from './Xmas'
 import { Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react'
 import { MONTHS, STATUS_LABEL, STATUS_STYLE, WEEKDAYS_SHORT, addDays, weekdayOf } from '../lib/format'
 import type { BookingStatus } from '../lib/types'
@@ -20,7 +21,12 @@ export const LOGO_SRC = `${import.meta.env.BASE_URL}images/logo-juan-barber.webp
 
 export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const h = { sm: 'h-12', md: 'h-16', lg: 'h-28', xl: 'h-40' }[size]
-  return <img src={LOGO_SRC} alt="Juan Barber" className={`${h} w-auto select-none object-contain`} draggable={false} />
+  return (
+    <span className="relative inline-block">
+      <img src={LOGO_SRC} alt="Juan Barber" className={`${h} w-auto select-none object-contain`} draggable={false} />
+      <SantaHat />
+    </span>
+  )
 }
 
 export function Spinner({ full = false, label }: { full?: boolean; label?: string }) {
