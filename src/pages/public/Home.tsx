@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, ChevronLeft, ChevronRight, Instagram, MapPin, Menu, Phone, Scissors, Star, User, X } from 'lucide-react'
+import { ArrowRight, Crown, Hash, Radio, Ticket, ChevronLeft, ChevronRight, Instagram, MapPin, Menu, Phone, Scissors, Star, User, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
 import { Logo, Seg, Spinner, WhatsAppIcon } from '../../components/ui'
@@ -20,6 +20,8 @@ const catOf = (n: string): Cat => {
   if (t.includes('barba')) return 'Barba'
   return 'Cortes'
 }
+
+const PRIZES = ['Teñido completo platinado + corte', 'Mechas platinadas con corte', 'Tratamiento facial deluxe', '4 cortes gratis en enero', '2 cortes gratis en enero', '1 corte gratis en enero']
 
 const DAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 
@@ -83,7 +85,7 @@ export default function Home() {
     () => setCat(CATS[Math.max(0, CATS.indexOf(cat) - 1)])
   )
 
-  const nav: [string, string][] = [['Servicios', '#servicios'], ['Reservar', '#reservar'], ...(galleryImgs.length ? ([['Galería', '#galeria']] as [string, string][]) : []), ['Horarios', '#horarios'], ['Contacto', '#contacto']]
+  const nav: [string, string][] = [['Servicios', '#servicios'], ['Reservar', '#reservar'], ['Rifa', '#rifa'], ...(galleryImgs.length ? ([['Galería', '#galeria']] as [string, string][]) : []), ['Horarios', '#horarios'], ['Contacto', '#contacto']]
   const scrollTo = (id: string) => {
     setMenu(false)
     document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' })
@@ -149,9 +151,23 @@ export default function Home() {
         </div>
       )}
 
-      <section className="relative mx-auto max-w-5xl overflow-hidden px-5 pb-6 pt-6">
-        <div className="pointer-events-none absolute -right-24 top-0 h-80 w-80 rounded-full bg-accent/20 blur-[110px]" />
-        <Logo3D className="relative w-[min(62vw,300px)]" />
+      <button onClick={() => scrollTo('#rifa')} className="ticker block w-full py-2 text-left" aria-label="Ver la rifa de Juan Barber">
+        <span className="ticker-track font-poster text-[19px] leading-none">
+          {[0, 1].map((k) => (
+            <span key={k} aria-hidden={k === 1}>
+              {['Rifa Juan Barber', '1 boleto 10€', 'Solo 100 boletos, del 00 al 99', '6 premios', 'Sorteo en directo por TikTok', 'Cuida tu estilo, juega y gana'].map((t) => (
+                <span key={t} className="flex items-center gap-[18px]">
+                  {t} <Crown className="h-4 w-4" />
+                </span>
+              ))}
+            </span>
+          ))}
+        </span>
+      </button>
+
+      <section className="relative mx-auto flex max-w-5xl flex-col items-center overflow-hidden px-5 pb-6 pt-8 text-center">
+        <div className="pointer-events-none absolute left-1/2 top-4 h-80 w-80 -translate-x-1/2 rounded-full bg-accent/20 blur-[110px]" />
+        <Logo3D className="relative w-[min(78vw,380px)]" />
         <div className="gold-rule relative mt-7" />
         <h1 className="font-poster relative mt-4 text-[clamp(64px,19vw,150px)] leading-[0.86]">
           {heroLines.map((l, i) => (
@@ -164,7 +180,7 @@ export default function Home() {
         <button onClick={() => scrollTo('#reservar')} className="btn-primary relative mt-6 w-full py-4 text-[17px] sm:w-auto sm:px-10">
           Coger mi hora
         </button>
-        <div className="relative mt-2.5 flex gap-2.5 sm:max-w-sm">
+        <div className="relative mt-2.5 flex w-full gap-2.5 sm:max-w-sm">
           {wa && (
             <a href={waLink(wa, 'Hola Juan, quería información para una cita.')} target="_blank" rel="noreferrer" className="btn-outline flex-1">
               <WhatsAppIcon className="h-5 w-5 text-emerald-400" /> WhatsApp
@@ -295,6 +311,50 @@ export default function Home() {
           <button onClick={confirm} disabled={!slot} className="btn-primary mt-4 w-full py-3.5 text-base">
             Reservar esta hora
           </button>
+        </section>
+
+        <section id="rifa" className="scroll-mt-28 pt-16">
+          <div className="relative overflow-hidden rounded-[28px] border border-gold/40 bg-gradient-to-b from-[#1b1508] to-ink-800 p-5">
+            <div className="pointer-events-none absolute -top-20 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-gold/25 blur-[80px]" />
+            <p className="relative flex items-center gap-2 text-sm font-semibold text-gold-300">
+              <Crown className="h-4 w-4" /> Participa y gana
+            </p>
+            <h2 className="font-poster relative mt-1 text-[84px] leading-[0.85] text-gold-grad">Rifa</h2>
+            <p className="font-poster relative text-[30px] leading-none text-white">Cuida tu estilo, juega y gana</p>
+
+            <div className="relative mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-black/50 p-4">
+                <Ticket className="h-6 w-6 text-gold" />
+                <p className="font-poster mt-2 text-[44px] leading-none text-gold-300">10€</p>
+                <p className="text-sm text-zinc-400">cada boleto</p>
+              </div>
+              <div className="rounded-2xl bg-black/50 p-4">
+                <Hash className="h-6 w-6 text-gold" />
+                <p className="font-poster mt-2 text-[44px] leading-none text-white">00–99</p>
+                <p className="text-sm text-zinc-400">solo 100 boletos</p>
+              </div>
+            </div>
+
+            <ol className="relative mt-4 overflow-hidden rounded-2xl bg-black/50">
+              {PRIZES.map((p, i) => (
+                <li key={p} className={`flex items-center gap-3.5 px-4 py-3 ${i ? 'border-t border-white/[0.07]' : ''}`}>
+                  <span className={`font-poster flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[22px] ${i < 3 ? 'bg-gradient-to-b from-gold-300 to-gold-600 text-black' : 'bg-ink-700 text-gold-300'}`}>{i + 1}º</span>
+                  <span className="text-[16px] font-semibold text-white">{p}</span>
+                </li>
+              ))}
+            </ol>
+
+            <p className="relative mt-4 flex items-start gap-2.5 text-[15px] text-zinc-300">
+              <Radio className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              El sorteo se hace en directo por TikTok: los boletos se sacan delante de todos.
+            </p>
+            {wa && (
+              <a href={waLink(wa, 'Hola Juan, quiero un boleto para la rifa. Mi número: ')} target="_blank" rel="noreferrer" className="btn-primary relative mt-4 w-full py-4 text-[17px]">
+                <Ticket className="h-5 w-5" /> Pedir mi boleto
+              </a>
+            )}
+            <p className="relative mt-3 text-center text-sm text-zinc-500">Dime por WhatsApp el número que quieres y te digo si está libre. ¡Suerte a todos!</p>
+          </div>
         </section>
 
         {reviews.data && reviews.data.total > 0 && (

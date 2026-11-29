@@ -53,7 +53,13 @@ export default function Logo3D({ className = '' }: { className?: string }) {
             />
           ))}
           <img src={LOGO_SRC} alt="" aria-hidden className="l-layer l-back" style={{ transform: `translateZ(${-(DEPTH + 1) * 1.6}px) rotateY(180deg)` }} />
-          <img src={LOGO_SRC} alt="Juan Barber" className="l-front relative" style={{ transform: 'translateZ(1px)' }} />
+          <div className="l-front relative" style={{ transform: 'translateZ(1px)' }}>
+            <img src={LOGO_SRC} alt="Juan Barber" />
+            <span className="pole-glass" aria-hidden>
+              <span className="pole-spin" />
+              <span className="pole-shade" />
+            </span>
+          </div>
         </div>
       </div>
       <div className="logo3d-shadow mx-auto -mt-2 h-5 w-2/3 rounded-[50%] bg-black/70 blur-md" />
