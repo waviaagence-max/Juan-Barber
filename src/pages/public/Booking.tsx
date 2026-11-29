@@ -6,6 +6,8 @@ import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
 import { ErrorBox, Logo, MonthCalendar, Spinner, Stepper } from '../../components/ui'
 import { DEFAULT_TZ, addDays, euros, fmtDayLabel, fmtTime, todayKey } from '../../lib/format'
 import type { CreatedBooking, Service } from '../../lib/types'
+import { useAuth } from '../../hooks/useAuth'
+import { getMyProfile } from '../../lib/client'
 
 type Step = 'service' | 'datetime' | 'details'
 
@@ -33,6 +35,16 @@ export default function Booking() {
   const [website, setWebsite] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const { session } = useAuth()
+  useEffect(() => {
+    if (!session) return
+    getMyProfile().then((p) => {
+      if (!p) return
+      setName((n) => n || p.full_name)
+      setPhone((x) => x || p.phone)
+    })
+  }, [session])
 
   const service = services.data?.find((s) => s.id === serviceId) ?? null
 

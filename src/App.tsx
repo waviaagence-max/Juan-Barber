@@ -18,6 +18,7 @@ import Services from './pages/admin/Services'
 import Schedule from './pages/admin/Schedule'
 import More from './pages/admin/More'
 import { Spinner } from './components/ui'
+import { ClientAccount, ClientAuth, ClientBookings, ClientHome, ClientLayout, ClientMore, NewPassword } from './pages/client/Client'
 
 function RequireStaff({ children }: { children: JSX.Element }) {
   const { session, isStaff, loading } = useAuth()
@@ -47,7 +48,7 @@ export default function App() {
   const { session, isStaff } = useAuth()
 
   useEffect(() => {
-    if (isStandalone() && !location.pathname.startsWith('/admin') && location.pathname !== '/instalar') {
+    if (isStandalone() && location.pathname === '/') {
       navigate('/admin', { replace: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,6 +82,14 @@ export default function App() {
       <Route path="/reservar" element={<Booking />} />
       <Route path="/reserva-confirmada" element={<BookingSuccess />} />
       <Route path="/instalar" element={<InstallGuide />} />
+      <Route path="/cuenta/entrar" element={<ClientAuth />} />
+      <Route path="/cuenta/nueva-clave" element={<NewPassword />} />
+      <Route path="/cuenta" element={<ClientLayout />}>
+        <Route index element={<ClientHome />} />
+        <Route path="reservas" element={<ClientBookings />} />
+        <Route path="perfil" element={<ClientAccount />} />
+        <Route path="mas" element={<ClientMore />} />
+      </Route>
       <Route path="/admin/login" element={<Login />} />
       <Route
         path="/admin"

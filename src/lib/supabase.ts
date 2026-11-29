@@ -9,7 +9,7 @@ export const supabase = createClient(url || 'http://localhost:54321', key || 'mi
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: false,
+    detectSessionInUrl: true,
     storageKey: 'juan-barber-auth'
   }
 })

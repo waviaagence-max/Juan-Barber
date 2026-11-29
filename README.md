@@ -178,3 +178,15 @@ El Service Worker solo se registra en el build de producción (`npm run build &&
 - Pantallas revisadas en viewport iPhone.
 
 Pendiente de tu lado (requiere tus cuentas): crear el proyecto Supabase, desplegar funciones y la prueba de push real en tu iPhone.
+
+## Área de clientes (`/#/cuenta`)
+
+Los clientes pueden crear su cuenta (email + contraseña) para ver sus citas, cancelarlas (hasta 2 h antes), añadirlas al calendario, valorarlas y elegir si quieren recordatorios por WhatsApp. Las reservas hechas con la sesión iniciada quedan vinculadas a su cuenta. Las valoraciones aparecen en la web pública («Opiniones») y en el Dashboard.
+
+Configuración necesaria en Supabase → Authentication:
+
+1. **Sign In / Providers → Email**: activar «Allow new users to sign up» (las cuentas nuevas nunca tienen acceso al panel: solo quien tenga rol `owner`).
+2. Recomendado: desactivar «Confirm email» (el email gratuito de Supabase tiene un límite muy bajo de envíos por hora). Si se deja activado, configurar un SMTP propio (por ejemplo Resend) en Authentication → Emails → SMTP.
+3. **URL Configuration**: Site URL = `https://TU_USUARIO.github.io/TU_REPO/` y añadirla también en «Redirect URLs» (necesario para confirmar email y recuperar contraseña).
+
+SQL del área de clientes: `supabase/migrations/20261129000000_client_area.sql`.

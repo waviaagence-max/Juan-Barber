@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, ChevronLeft, ChevronRight, Clock, Gem, Instagram, MapPin, Menu, Phone, Scissors, X } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, Gem, Instagram, MapPin, Menu, Phone, Scissors, Star, User, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
 import { Logo, Spinner, WhatsAppIcon } from '../../components/ui'
@@ -35,6 +35,11 @@ export default function Home() {
       supabase.from('business_breaks').select('*').order('start_time')
     ])
     return { hours: unwrap(h) as BusinessHour[], breaks: unwrap(b) as BusinessBreak[] }
+  }, [])
+  const reviews = useAsync(async () => {
+    const { data, error } = await supabase.rpc('get_public_reviews')
+    if (error) throw error
+    return (data as { avg_rating: number | null; total: number; recent: { name: string; rating: number; comment: string; created_at: string }[] }[])[0]
   }, [])
   const gallery = useAsync(async () => unwrap(await supabase.from('gallery_images').select('*').order('sort_order').order('created_at', { ascending: false })) as GalleryImage[], [])
   const openDays = useAsync(async () => {
@@ -93,13 +98,21 @@ export default function Home() {
                 {l}
               </button>
             ))}
+            <Link to="/cuenta" className="flex items-center gap-1.5 text-sm font-medium text-zinc-300 hover:text-white">
+              <User className="h-4 w-4" /> Mi cuenta
+            </Link>
             <Link to="/reservar" className="btn-primary py-2.5 text-sm">
               Reservar cita
             </Link>
           </nav>
-          <button className="p-2 md:hidden" onClick={() => setMenu(true)} aria-label="Abrir menú">
-            <Menu className="h-7 w-7" strokeWidth={1.8} />
-          </button>
+          <div className="flex items-center gap-1 md:hidden">
+            <Link to="/cuenta" className="p-2" aria-label="Mi cuenta">
+              <User className="h-6 w-6" strokeWidth={1.8} />
+            </Link>
+            <button className="p-2" onClick={() => setMenu(true)} aria-label="Abrir menú">
+              <Menu className="h-7 w-7" strokeWidth={1.8} />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -117,6 +130,9 @@ export default function Home() {
                 {l} <ChevronRight className="h-5 w-5 text-zinc-500" />
               </button>
             ))}
+            <Link to="/cuenta" className="flex items-center justify-between border-b border-white/[0.06] py-4 text-left text-lg font-semibold" onClick={() => setMenu(false)}>
+              Mi cuenta <ChevronRight className="h-5 w-5 text-zinc-500" />
+            </Link>
             <Link to="/reservar" className="btn-primary mt-6 py-3.5" onClick={() => setMenu(false)}>
               Reservar cita <ArrowRight className="h-5 w-5" />
             </Link>
@@ -256,6 +272,31 @@ export default function Home() {
             </div>
           )}
         </section>
+
+        {reviews.data && reviews.data.total > 0 && (
+          <section id="opiniones" className="scroll-mt-20 pt-16">
+            <div className="flex items-end justify-between">
+              <h2 className="section-title">Opiniones</h2>
+              <p className="flex items-center gap-1.5 text-lg font-semibold">
+                <Star className="h-5 w-5 fill-accent text-accent" /> {Number(reviews.data.avg_rating).toFixed(1)}
+                <span className="text-sm font-normal text-zinc-500">({reviews.data.total})</span>
+              </p>
+            </div>
+            <div className="no-scrollbar -mx-5 mt-5 flex gap-3 overflow-x-auto px-5">
+              {reviews.data.recent.map((r, i) => (
+                <figure key={i} className="card w-72 shrink-0 p-4">
+                  <div className="flex gap-0.5">
+                    {[1, 2, 3, 4, 5].map((k) => (
+                      <Star key={k} className={`h-4 w-4 ${k <= r.rating ? 'fill-accent text-accent' : 'text-zinc-600'}`} />
+                    ))}
+                  </div>
+                  <blockquote className="mt-2 line-clamp-4 text-sm text-zinc-300">“{r.comment}”</blockquote>
+                  <figcaption className="mt-3 text-sm font-semibold">{r.name}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
 
         {galleryImgs.length > 0 && (
           <section id="galeria" className="scroll-mt-20 pt-16">

@@ -63,12 +63,20 @@ Deno.serve(async (req) => {
     return json(req, { error: 'Demasiados intentos. Prueba de nuevo más tarde.' }, 429)
   }
 
-  const { data: booking, error } = await admin.rpc('create_booking', {
+  let userId: string | null = null
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (token && token.split('.').length === 3) {
+    const { data: u } = await admin.auth.getUser(token)
+    userId = u?.user?.id ?? null
+  }
+
+  const { data: booking, error } = await admin.rpc('create_booking_v2', {
     p_service_id: serviceId,
     p_start: start.toISOString(),
     p_name: name,
     p_phone: phone,
-    p_comment: comment
+    p_comment: comment,
+    p_user_id: userId
   })
 
   if (error) {

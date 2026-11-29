@@ -1,6 +1,7 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, Clock, Euro, Scissors } from 'lucide-react'
 import { usePublicSettings } from '../../hooks/useData'
+import { useAuth } from '../../hooks/useAuth'
 import { Logo, WhatsAppIcon } from '../../components/ui'
 import { euros, fmtLongDate, fmtTime, waLink } from '../../lib/format'
 import type { CreatedBooking } from '../../lib/types'
@@ -8,6 +9,7 @@ import type { CreatedBooking } from '../../lib/types'
 export default function BookingSuccess() {
   const location = useLocation()
   const settings = usePublicSettings()
+  const { session } = useAuth()
   const state = (location.state as { booking: CreatedBooking; tz: string } | null) ??
     (() => {
       try {
@@ -49,9 +51,20 @@ export default function BookingSuccess() {
           </p>
         </div>
 
-        <Link to="/" className="btn-primary mt-8 w-full text-lg">
-          Volver al inicio
-        </Link>
+        {session ? (
+          <Link to="/cuenta/reservas" className="btn-primary mt-8 w-full text-lg">
+            Ver mis reservas
+          </Link>
+        ) : (
+          <Link to="/" className="btn-primary mt-8 w-full text-lg">
+            Volver al inicio
+          </Link>
+        )}
+        {!session && (
+          <Link to="/cuenta/entrar" className="mt-3 block text-sm text-accent">
+            Crea tu cuenta para ver, cancelar y valorar tus citas →
+          </Link>
+        )}
         {wa && (
           <a href={waLink(wa, msg)} target="_blank" rel="noreferrer" className="btn mt-4 w-full border border-emerald-500 text-emerald-300 hover:bg-emerald-500/10">
             <WhatsAppIcon /> Contactar por WhatsApp

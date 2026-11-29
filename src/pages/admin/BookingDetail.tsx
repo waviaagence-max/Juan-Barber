@@ -16,6 +16,10 @@ export default function BookingDetail() {
     async () => unwrap(await supabase.from('bookings').select('*').eq('id', id!).single()) as Booking,
     [id]
   )
+  const review = useAsync(async () => {
+    const { data } = await supabase.from('reviews').select('rating, comment').eq('booking_id', id!).maybeSingle()
+    return data as { rating: number; comment: string | null } | null
+  }, [id])
   const services = useAsync(async () => unwrap(await supabase.from('services').select('*').order('sort_order')) as Service[], [])
 
   const [notes, setNotes] = useState('')
@@ -114,6 +118,13 @@ export default function BookingDetail() {
         </p>
       )}
 
+      {review.data && (
+        <div className="card mt-3 p-4">
+          <p className="text-sm text-zinc-400">Valoración del cliente</p>
+          <p className="mt-1 text-lg text-accent">{'★'.repeat(review.data.rating)}<span className="text-zinc-600">{'★'.repeat(5 - review.data.rating)}</span></p>
+          {review.data.comment && <p className="mt-1 text-sm text-zinc-300">“{review.data.comment}”</p>}
+        </div>
+      )}
       {msg && <div className="mt-3">{msg.ok ? <SuccessBox>{msg.text}</SuccessBox> : <ErrorBox>{msg.text}</ErrorBox>}</div>}
 
       <div className="mt-4 grid grid-cols-2 gap-2">

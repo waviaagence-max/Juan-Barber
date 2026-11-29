@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, Euro, MessageCircle, MoreVertical, UserCheck, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, Euro, MessageCircle, MoreVertical, Star, UserCheck, Users, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
@@ -52,13 +52,17 @@ export default function Dashboard() {
     const cur = dayRangeUtc(addDays(today, -range + 1), addDays(today, 1), tz)
     const prev = dayRangeUtc(addDays(today, -2 * range + 1), addDays(today, -range + 1), tz)
     const tomorrow = dayRangeUtc(addDays(today, 1), addDays(today, 2), tz)
-    const [c, p, up, tm] = await Promise.all([
+    const [oo, rv, c, p, up, tm] = await Promise.all([
+      supabase.from('client_profiles').select('user_id').eq('reminders_opt_in', false),
+      supabase.from('reviews').select('rating'),
       supabase.from('bookings').select('*').gte('starts_at', cur.from).lt('starts_at', cur.to),
       supabase.from('bookings').select('*').gte('starts_at', prev.from).lt('starts_at', prev.to),
       supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('ends_at', new Date().toISOString()).order('starts_at').limit(6),
       supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('starts_at', tomorrow.from).lt('starts_at', tomorrow.to).order('starts_at')
     ])
-    return { cur: unwrap(c) as Booking[], prev: unwrap(p) as Booking[], upcoming: unwrap(up) as Booking[], tomorrow: unwrap(tm) as Booking[] }
+    const ratings = ((rv.data as { rating: number }[] | null) ?? []).map((r) => r.rating)
+    const optOut = new Set(((oo.data as { user_id: string }[] | null) ?? []).map((x) => x.user_id))
+    return { avg: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null, nReviews: ratings.length, cur: unwrap(c) as Booking[], prev: unwrap(p) as Booking[], upcoming: unwrap(up) as Booking[], tomorrow: (unwrap(tm) as (Booking & { user_id: string | null })[]).filter((b) => !b.user_id || !optOut.has(b.user_id)) }
   }, [tz, today, range])
 
   useBookingsRealtime(reload)
@@ -90,7 +94,9 @@ export default function Dashboard() {
   const kpis = [
     { icon: CalendarDays, value: String(cur.bookings), label: 'Reservas totales', trend: <Trend cur={cur.bookings} prev={prev.bookings} /> },
     { icon: Users, value: String(cur.clients), label: 'Clientes únicos', trend: <Trend cur={cur.clients} prev={prev.clients} /> },
-    { icon: UserCheck, value: cur.attendance ? `${cur.attendance}%` : '—', label: 'Asistencia', trend: <Trend cur={cur.attendance} prev={prev.attendance} suffix=" pts" /> },
+    data.avg != null
+      ? { icon: Star, value: data.avg.toFixed(1), label: `Valoración media (${data.nReviews})`, trend: <span className="text-xs text-zinc-500">★</span> }
+      : { icon: UserCheck, value: cur.attendance ? `${cur.attendance}%` : '—', label: 'Asistencia', trend: <Trend cur={cur.attendance} prev={prev.attendance} suffix=" pts" /> },
     { icon: Euro, value: euros(cur.revenue), label: 'Ingresos', trend: <Trend cur={cur.revenue} prev={prev.revenue} /> }
   ]
 

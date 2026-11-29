@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './hooks/useAuth'
 import { registerServiceWorker } from './lib/push'
+import { supabase } from './lib/supabase'
 import '@fontsource/bebas-neue/400.css'
 import '@fontsource/kaushan-script/400.css'
 import '@fontsource/manrope/400.css'
@@ -16,6 +17,16 @@ import './index.css'
 
 if (import.meta.env.PROD) registerServiceWorker()
 
+async function boot() {
+  if (/access_token|type=recovery|error_description/.test(window.location.hash)) {
+    const recovery = window.location.hash.includes('type=recovery')
+    await supabase.auth.getSession()
+    window.history.replaceState(null, '', `${window.location.pathname}${recovery ? '#/cuenta/nueva-clave' : '#/cuenta'}`)
+  }
+  render()
+}
+
+function render() {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HashRouter>
@@ -25,3 +36,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </HashRouter>
   </React.StrictMode>
 )
+}
+
+boot()

@@ -35,7 +35,7 @@ export default function InstallGuide() {
         <ol className="mt-6 space-y-3">
           {steps.map((s, i) => (
             <li key={s.title} className="card flex gap-4 p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-white">{i + 1}</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-ink">{i + 1}</span>
               <div>
                 <p className="flex items-center gap-2 font-bold">
                   <s.icon className="h-4 w-4 text-accent" /> {s.title}

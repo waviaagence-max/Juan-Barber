@@ -14,18 +14,11 @@ export function BarberPole({ className = 'h-12 w-4' }: { className?: string }) {
   )
 }
 
-export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
-  const s = { sm: 'text-[1.45rem]', md: 'text-4xl', lg: 'text-6xl' }[size]
-  const pole = { sm: 'h-9 w-2.5', md: 'h-12 w-3.5', lg: 'h-20 w-5' }[size]
-  return (
-    <span className="inline-flex select-none items-center gap-1.5" aria-label="Juan Barber">
-      <span className={`font-script leading-[0.8] -rotate-[7deg] ${s}`} style={{ fontWeight: 400 }}>
-        <span className="block text-white [text-shadow:1.5px_1.5px_0_#C8102E,-0.5px_-0.5px_0_#C8102E]">Juan</span>
-        <span className="-mt-[0.12em] block pl-[0.35em] text-brand-gold [text-shadow:1.5px_1.5px_0_#000,0_0_1px_#000]">Barber</span>
-      </span>
-      <BarberPole className={pole} />
-    </span>
-  )
+export const LOGO_SRC = `${import.meta.env.BASE_URL}images/logo-juan-barber.webp`
+
+export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+  const h = { sm: 'h-12', md: 'h-16', lg: 'h-28', xl: 'h-40' }[size]
+  return <img src={LOGO_SRC} alt="Juan Barber" className={`${h} w-auto select-none object-contain`} draggable={false} />
 }
 
 export function Spinner({ full = false, label }: { full?: boolean; label?: string }) {
@@ -63,7 +56,7 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
             )}
             <span
               className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
-                done ? 'border-accent bg-accent text-white' : active ? 'border-accent bg-accent text-white shadow-accent' : 'border-zinc-600 bg-ink text-zinc-400'
+                done ? 'border-accent bg-accent text-ink' : active ? 'border-accent bg-accent text-ink shadow-accent' : 'border-zinc-600 bg-ink text-zinc-400'
               }`}
             >
               {done ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
@@ -143,7 +136,7 @@ export function MonthCalendar({
               disabled={disabled}
               onClick={() => onSelect(day)}
               className={`relative mx-auto flex h-10 w-10 flex-col items-center justify-center rounded-full text-sm font-semibold transition ${
-                isSel ? 'bg-accent text-white shadow-accent' : isToday ? 'ring-1 ring-accent/70 text-accent' : 'hover:bg-ink-600'
+                isSel ? 'bg-accent text-ink shadow-accent' : isToday ? 'ring-1 ring-accent/70 text-accent' : 'hover:bg-ink-600'
               } ${disabled ? 'cursor-not-allowed text-zinc-700 hover:bg-transparent' : ''}`}
             >
               {Number(day.slice(8))}
