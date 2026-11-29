@@ -4,8 +4,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: '#111215', 900: '#111215', 800: '#1A1B1F', 700: '#232429', 600: '#2E3036', 500: '#3E4048' },
-        accent: { DEFAULT: '#E3B045', 300: '#F3D68E', 400: '#EBC165', 500: '#E3B045', 600: '#C9962C', 700: '#9E7520' },
+        ink: { DEFAULT: '#000000', 900: '#000000', 800: '#1C1C1E', 700: '#2C2C2E', 600: '#3A3A3C', 500: '#48484A' },
+        accent: { DEFAULT: '#FF6A00', 300: '#FFB37A', 400: '#FF8A2A', 500: '#FF6A00', 600: '#E85D00', 700: '#B84700' },
+        gold: { DEFAULT: '#E3B045', 300: '#F6DC9A', 400: '#EBC165', 500: '#E3B045', 600: '#C9962C', 700: '#9E7520' },
         brand: { gold: '#F4B41A', red: '#C8102E', blue: '#1F4EA8' },
         barber: { red: '#C8102E', blue: '#1F4EA8' },
         bone: '#F2F3F5'
@@ -16,7 +17,7 @@ export default {
         script: ['"Kaushan Script"', 'cursive']
       },
       boxShadow: {
-        accent: '0 8px 24px -8px rgba(227,176,69,0.5)'
+        accent: '0 8px 24px -8px rgba(255,106,0,0.5)'
       }
     }
   },

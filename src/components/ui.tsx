@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import React, { useEffect, useRef, useState, type ReactNode } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { haptic } from '../lib/haptics'
 import { Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react'
 import { MONTHS, STATUS_LABEL, STATUS_STYLE, WEEKDAYS_SHORT, addDays, weekdayOf } from '../lib/format'
 import type { BookingStatus } from '../lib/types'
@@ -22,13 +24,20 @@ export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' | 'xl' }) {
 }
 
 export function Spinner({ full = false, label }: { full?: boolean; label?: string }) {
-  const el = (
-    <div className="flex items-center justify-center gap-2 py-8 text-zinc-400">
-      <Loader2 className="h-5 w-5 animate-spin text-accent" />
-      {label && <span>{label}</span>}
+  if (full || label)
+    return (
+      <div className={`flex items-center justify-center gap-2 py-8 text-zinc-400 ${full ? 'min-h-screen' : ''}`}>
+        <Loader2 className="h-5 w-5 animate-spin text-accent" />
+        {label && <span>{label}</span>}
+      </div>
+    )
+  return (
+    <div className="space-y-3 py-2" aria-busy>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="skeleton h-[68px] rounded-[20px]" style={{ opacity: 1 - i * 0.25 }} />
+      ))}
     </div>
   )
-  return full ? <div className="flex min-h-screen items-center justify-center">{el}</div> : el
 }
 
 export function ErrorBox({ children }: { children: ReactNode }) {
@@ -56,7 +65,7 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
             )}
             <span
               className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
-                done ? 'border-accent bg-accent text-ink' : active ? 'border-accent bg-accent text-ink shadow-accent' : 'border-zinc-600 bg-ink text-zinc-400'
+                done ? 'border-accent bg-accent text-white' : active ? 'border-accent bg-accent text-white shadow-accent' : 'border-zinc-600 bg-ink text-zinc-400'
               }`}
             >
               {done ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
@@ -136,7 +145,7 @@ export function MonthCalendar({
               disabled={disabled}
               onClick={() => onSelect(day)}
               className={`relative mx-auto flex h-10 w-10 flex-col items-center justify-center rounded-full text-sm font-semibold transition ${
-                isSel ? 'bg-accent text-ink shadow-accent' : isToday ? 'ring-1 ring-accent/70 text-accent' : 'hover:bg-ink-600'
+                isSel ? 'bg-accent text-white shadow-accent' : isToday ? 'ring-1 ring-accent/70 text-accent' : 'hover:bg-ink-600'
               } ${disabled ? 'cursor-not-allowed text-zinc-700 hover:bg-transparent' : ''}`}
             >
               {Number(day.slice(8))}
@@ -156,6 +165,8 @@ export function MonthCalendar({
 }
 
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; t: number; dy: number } | null>(null)
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
@@ -165,23 +176,89 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     }
   }, [open])
   if (!open) return null
+  const move = (dy: number, animate: boolean) => {
+    const el = panel.current
+    if (!el) return
+    el.style.transition = animate ? 'transform 0.5s var(--spring-soft)' : 'none'
+    el.style.transform = dy ? `translateY(${dy}px)` : ''
+  }
+  const down = (e: React.PointerEvent) => {
+    drag.current = { y: e.clientY, t: performance.now(), dy: 0 }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    if (panel.current) panel.current.style.animation = 'none'
+  }
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag.current) return
+    const raw = e.clientY - drag.current.y
+    const dy = raw > 0 ? raw : raw / 5
+    drag.current.dy = dy
+    move(dy, false)
+  }
+  const up = () => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    const v = d.dy / Math.max(1, performance.now() - d.t)
+    if (d.dy > 130 || (d.dy > 40 && v > 0.6)) {
+      haptic()
+      move(window.innerHeight, true)
+      setTimeout(onClose, 220)
+    } else move(0, true)
+  }
   return (
-    <div className="fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" onClick={onClose}>
+    <div className="fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" onClick={onClose}>
       <div
-        className="sheet-in pb-safe max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-ink-800 sm:max-w-lg sm:rounded-3xl"
+        ref={panel}
+        className="sheet-in glass-dark pb-safe max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] sm:max-w-lg sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/5 bg-ink-800 px-5 py-4">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="rounded-full p-2 hover:bg-ink-600" aria-label="Cerrar">
-            <X className="h-5 w-5" />
-          </button>
+        <div className="sheet-grab sticky top-0 z-10 rounded-t-[28px] bg-[#161618]/90 backdrop-blur-xl" onPointerDown={down} onPointerMove={onMove} onPointerUp={up} onPointerCancel={up}>
+          <span className="mx-auto block h-[5px] w-10 translate-y-2 rounded-full bg-white/30" />
+          <div className="flex items-center justify-between border-b border-white/[0.08] px-5 pb-3 pt-4">
+            <h2 className="text-lg font-bold">{title}</h2>
+            <button onClick={onClose} onPointerDown={(e) => e.stopPropagation()} className="pressable rounded-full bg-white/10 p-2" aria-label="Cerrar">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
         <div className="p-5">{children}</div>
       </div>
     </div>
+  )
+}
+
+export function Seg<T extends string>({ options, value, onChange, className = '' }: { options: [T, string][]; value: T; onChange: (v: T) => void; className?: string }) {
+  const i = Math.max(0, options.findIndex(([k]) => k === value))
+  return (
+    <div className={`seg ${className}`} role="tablist">
+      <span className="seg-thumb" style={{ width: `calc((100% - 6px) / ${options.length})`, transform: `translateX(${i * 100}%)` }} />
+      {options.map(([k, l]) => (
+        <button key={k} role="tab" aria-selected={k === value} onClick={() => { haptic(); onChange(k) }}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function TabBar({ tabs, className = '' }: { tabs: { to: string; label: string; icon: React.ElementType; end?: boolean }[]; className?: string }) {
+  const { pathname } = useLocation()
+  const on = (t: { to: string; end?: boolean }) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(t.to + '/'))
+  const i = tabs.findIndex(on)
+  return (
+    <nav className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(12px,env(safe-area-inset-bottom))] ${className}`}>
+      <div className="glass-dark pointer-events-auto relative mx-auto grid max-w-md rounded-full p-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+        {i >= 0 && <span className="tabbar-thumb" style={{ width: `calc((100% - 12px) / ${tabs.length})`, transform: `translateX(${i * 100}%)` }} />}
+        {tabs.map((t, k) => (
+          <NavLink key={t.to} to={t.to} end={t.end} onClick={() => haptic()} className={`relative z-10 flex flex-col items-center gap-0.5 rounded-full py-1.5 text-[10.5px] font-semibold transition-colors ${k === i ? 'tab-on text-accent' : 'text-zinc-400'}`}>
+            <t.icon className="tab-icon h-[22px] w-[22px]" strokeWidth={k === i ? 2.3 : 1.8} />
+            {t.label}
+          </NavLink>
+        ))}
+      </div>
+    </nav>
   )
 }
 

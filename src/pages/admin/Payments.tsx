@@ -4,13 +4,15 @@ import { ArrowDown, ArrowUp, Banknote, CheckCircle2, CreditCard, Euro, HandCoins
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
-import { CountUp, ErrorBox, Spinner } from '../../components/ui'
+import { useSwipe } from '../../lib/gestures'
+import { CountUp, ErrorBox, Seg, Spinner } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
 import { addDays, dayKey, dayRangeUtc, euros, fmtShortDate, fmtTime, startOfWeek, todayKey, weekdayOf } from '../../lib/format'
 import { METHOD_LABEL, finishBooking, undoPayment, type PayMethod } from '../../lib/payments'
 import type { Booking } from '../../lib/types'
 
 type Range = 'hoy' | 'semana' | 'mes' | 'anio'
+const RANGES: [Range, string][] = [['hoy', 'Hoy'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']]
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 const WD = ['D', 'L', 'M', 'X', 'J', 'V', 'S']
 const METHOD_ICON: Record<PayMethod, typeof Banknote> = { efectivo: Banknote, tarjeta: CreditCard, bizum: Smartphone }
@@ -50,6 +52,10 @@ export default function Payments() {
   const { tz } = useSettings()
   const today = todayKey(tz)
   const [range, setRange] = useState<Range>('mes')
+  const swipe = useSwipe(
+    () => setRange(RANGES[Math.min(3, RANGES.findIndex(([k]) => k === range) + 1)][0]),
+    () => setRange(RANGES[Math.max(0, RANGES.findIndex(([k]) => k === range) - 1)][0])
+  )
   const p = periods(range, today)
 
   const { data, loading, error, reload } = useAsync(async () => {
@@ -123,27 +129,14 @@ export default function Payments() {
   ).sort((a, b) => b.v - a.v)
 
   return (
-    <div>
+    <div {...swipe}>
       <PageHeader title="Cobros" subtitle="Ingresos y estadísticas" />
-      <div className="mb-4 grid grid-cols-4 rounded-full bg-ink-800 p-1">
-        {(
-          [
-            ['hoy', 'Hoy'],
-            ['semana', 'Semana'],
-            ['mes', 'Mes'],
-            ['anio', 'Año']
-          ] as [Range, string][]
-        ).map(([k, l]) => (
-          <button key={k} onClick={() => setRange(k)} className={`rounded-full py-2 text-sm font-semibold ${range === k ? 'bg-accent text-ink' : 'text-zinc-300'}`}>
-            {l}
-          </button>
-        ))}
-      </div>
+      <Seg<Range> className="mb-4" options={RANGES} value={range} onChange={setRange} />
 
       <div className="card relative overflow-hidden p-5">
         <div className="absolute -right-6 -top-6 h-32 w-32 rounded-full bg-accent/10 blur-2xl" />
         <p className="text-sm text-zinc-400">Total cobrado</p>
-        <p className="mt-1 text-[44px] font-bold leading-none tracking-tight"><CountUp text={euros(sum)} /></p>
+        <p className="mt-1 text-[44px] font-bold leading-none tracking-tight text-gold-grad"><CountUp text={euros(sum)} /></p>
         <div className="mt-2">
           <Delta cur={sum} prev={prevSum} />
         </div>

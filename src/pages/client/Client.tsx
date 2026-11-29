@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Bell,
@@ -26,7 +26,8 @@ import {
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { usePublicSettings } from '../../hooks/useData'
-import { CountUp, ErrorBox, Logo, Sheet, Spinner, SuccessBox, Toggle, WhatsAppIcon } from '../../components/ui'
+import { useSwipe } from '../../lib/gestures'
+import { CountUp, ErrorBox, Logo, Seg, TabBar, Sheet, Spinner, SuccessBox, Toggle, WhatsAppIcon } from '../../components/ui'
 import { DEFAULT_TZ, euros, fmtLongDate, fmtTime, waLink } from '../../lib/format'
 import { cancelMyBooking, getMyBookings, getMyProfile, icsFor, rateBooking, saveMyProfile, type ClientProfile, type MyBooking } from '../../lib/client'
 import type { BookingStatus } from '../../lib/types'
@@ -111,25 +112,11 @@ export function ClientLayout() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#0E0E10] text-bone">
+    <div className="min-h-screen bg-black text-bone">
       <div className="mx-auto min-h-screen max-w-lg pb-28">
         {loading ? <Spinner full /> : !profile ? <CompleteProfile onDone={reload} email={ctx.email} /> : <div key={location.pathname} className="page-in"><Outlet context={ctx} /></div>}
       </div>
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-[#141416]/95 backdrop-blur-xl">
-        <div className="mx-auto grid max-w-lg grid-cols-4">
-          {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${isActive ? 'text-accent' : 'text-zinc-400'}`}>
-              {({ isActive }) => (
-                <>
-                  <t.icon className="h-6 w-6" strokeWidth={isActive ? 2.2 : 1.7} fill={isActive && t.icon === Home ? 'currentColor' : 'none'} />
-                  {t.label}
-                  {isActive && <span className="absolute bottom-0 h-[3px] w-10 rounded-full bg-accent" />}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+      <TabBar tabs={tabs} />
     </div>
   )
 }
@@ -185,7 +172,7 @@ function Pill({ s }: { s: BookingStatus }) {
 function TopBar({ title, right }: { title: string; right?: ReactNode }) {
   const navigate = useNavigate()
   return (
-    <header className="pt-safe sticky top-0 z-30 bg-[#0E0E10]/90 backdrop-blur-xl">
+    <header className="pt-safe sticky top-0 z-30 bg-black/90 backdrop-blur-xl">
       <div className="grid grid-cols-[44px_1fr_44px] items-center px-3 py-3">
         <button onClick={() => navigate(-1)} className="p-2" aria-label="Volver">
           <ChevronLeft className="h-6 w-6" />
@@ -220,8 +207,8 @@ export function ClientHome() {
     <div>
       <section className="relative h-[360px] overflow-hidden">
         <img src={HERO} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_30%]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0E0E10] via-[#0E0E10]/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0E0E10] via-transparent to-black/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/30" />
         <div className="pt-safe relative flex h-full flex-col justify-between px-5 pb-6">
           <div className="flex items-start justify-between pt-3">
             <Logo size="lg" />
@@ -231,7 +218,7 @@ export function ClientHome() {
           </div>
           <div>
             <h1 className="text-[34px] font-bold leading-tight tracking-tight">Hola, {first}</h1>
-            <p className="text-lg text-zinc-300">Tu espacio personal</p>
+            <p className="text-lg text-zinc-300">Tu silla te espera</p>
             <span className="mt-3 block h-[3px] w-20 rounded-full bg-accent" />
           </div>
         </div>
@@ -251,7 +238,7 @@ export function ClientHome() {
           ))}
         </div>
 
-        <section className="reveal rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+        <section className="reveal rounded-2xl border border-white/[0.06] bg-ink-800 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-[17px] font-semibold">
               <CalendarDays className="h-5 w-5 text-accent" /> Tu próxima cita
@@ -270,21 +257,21 @@ export function ClientHome() {
                 </p>
                 <p className="truncate text-zinc-300">{next.service_name}</p>
               </div>
-              <button onClick={() => navigate(`/cuenta/reservas?cita=${next.id}`)} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-ink">
+              <button onClick={() => navigate(`/cuenta/reservas?cita=${next.id}`)} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white">
                 Gestionar
               </button>
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
               <p className="text-zinc-400">No tienes citas próximas.</p>
-              <Link to="/reservar" className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-ink">
+              <Link to="/reservar" className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white">
                 Reservar
               </Link>
             </div>
           )}
         </section>
 
-        <Link to="/reservar" className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+        <Link to="/reservar" className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-ink-800 p-4">
           <img src={`${base}images/barber-silueta.png`} alt="" className="h-14 w-auto shrink-0 object-contain invert" />
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-semibold">Reserva otra cita</span>
@@ -293,7 +280,7 @@ export function ClientHome() {
           <ChevronRight className="h-5 w-5 text-zinc-500" />
         </Link>
 
-        <section className="reveal rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+        <section className="reveal rounded-2xl border border-white/[0.06] bg-ink-800 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-[17px] font-semibold">
               <Mail className="h-5 w-5 text-accent" /> Tus datos
@@ -315,6 +302,7 @@ export function ClientHome() {
 }
 
 type Tab = 'todas' | 'proximas' | 'pasadas' | 'canceladas'
+const TABS: [Tab, string][] = [['todas', 'Todas'], ['proximas', 'Próximas'], ['pasadas', 'Pasadas'], ['canceladas', 'Canceladas']]
 
 export function ClientBookings() {
   const { bookings, tz, reload, whatsapp } = useClient()
@@ -332,6 +320,10 @@ export function ClientBookings() {
     return [...upcoming, ...bookings.filter((b) => !isUpcoming(b))]
   }, [tab, bookings, upcoming])
 
+  const swipe = useSwipe(
+    () => set('tab', TABS[Math.min(TABS.length - 1, TABS.findIndex(([k]) => k === tab) + 1)][0]),
+    () => set('tab', TABS[Math.max(0, TABS.findIndex(([k]) => k === tab) - 1)][0])
+  )
   const set = (k: string, v: string | null) => {
     const n = new URLSearchParams(params)
     if (v) n.set(k, v)
@@ -352,7 +344,7 @@ export function ClientBookings() {
       />
       <div className="space-y-4 px-4">
         {next && (
-          <section className="reveal rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+          <section className="reveal rounded-2xl border border-white/[0.06] bg-ink-800 p-4">
             <div className="flex items-center gap-3">
               <CalendarDays className="h-9 w-9 text-accent" strokeWidth={1.7} />
               <div className="min-w-0 flex-1">
@@ -362,30 +354,17 @@ export function ClientBookings() {
                 </p>
                 <p className="truncate text-sm text-zinc-400">{next.service_name}</p>
               </div>
-              <button onClick={() => set('cita', next.id)} className="flex items-center gap-1 rounded-full bg-accent px-3 py-2 text-xs font-semibold text-ink">
+              <button onClick={() => set('cita', next.id)} className="flex items-center gap-1 rounded-full bg-accent px-3 py-2 text-xs font-semibold text-white">
                 Ver detalles <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </section>
         )}
 
-        <div className="flex rounded-full bg-[#1A1A1D] p-1">
-          {(
-            [
-              ['todas', 'Todas'],
-              ['proximas', 'Próximas'],
-              ['pasadas', 'Pasadas'],
-              ['canceladas', 'Canceladas']
-            ] as [Tab, string][]
-          ).map(([k, l]) => (
-            <button key={k} onClick={() => set('tab', k)} className={`flex-1 rounded-full py-2 text-[13px] font-semibold transition ${tab === k ? 'bg-accent text-ink' : 'text-zinc-300'}`}>
-              {l}
-            </button>
-          ))}
-        </div>
+        <Seg<Tab> options={TABS} value={tab} onChange={(k) => set('tab', k)} />
 
-        {list.length === 0 && <p className="rounded-2xl bg-[#1A1A1D] p-6 text-center text-zinc-400">No hay reservas aquí.</p>}
-        <div key={tab} className="page-in space-y-3">
+        <div key={tab} className="page-in min-h-[45vh] space-y-3" {...swipe}>
+        {list.length === 0 && <p className="rounded-2xl bg-ink-800 p-6 text-center text-zinc-400">No hay reservas aquí.</p>}
           {list.map((b) => (
             <button key={b.id} onClick={() => set('cita', b.id)} className={`${lightCard} flex w-full items-center gap-4 p-3 text-left`}>
               <DateBlock iso={b.starts_at} tz={tz} />
@@ -395,7 +374,7 @@ export function ClientBookings() {
                 {b.rating && (
                   <p className="mt-0.5 flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((i) => (
-                      <Star key={i} className={`h-3.5 w-3.5 ${i <= (b.rating ?? 0) ? 'fill-accent-600 text-accent-600' : 'text-zinc-400'}`} />
+                      <Star key={i} className={`h-3.5 w-3.5 ${i <= (b.rating ?? 0) ? 'fill-gold-600 text-gold-600' : 'text-zinc-400'}`} />
                     ))}
                   </p>
                 )}
@@ -423,7 +402,7 @@ function Stars({ value, onChange, size = 'h-9 w-9' }: { value: number; onChange?
     <div className="flex gap-1.5">
       {[1, 2, 3, 4, 5].map((i) => (
         <button key={i} type="button" disabled={!onChange} onClick={() => onChange?.(i)} aria-label={`${i} estrellas`}>
-          <Star className={`${size} ${i <= value ? 'fill-accent text-accent' : 'text-zinc-600'}`} strokeWidth={1.5} />
+          <Star className={`${size} ${i <= value ? 'fill-gold text-gold' : 'text-zinc-600'}`} strokeWidth={1.5} />
         </button>
       ))}
     </div>
@@ -798,9 +777,9 @@ export function ClientAuth() {
   }
 
   return (
-    <div className="pt-safe pb-safe relative min-h-screen overflow-hidden bg-[#0E0E10]">
+    <div className="pt-safe pb-safe relative min-h-screen overflow-hidden bg-black">
       <img src={HERO} alt="" className="absolute inset-x-0 top-0 h-[420px] w-full object-cover object-[50%_30%] opacity-50" />
-      <div className="absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-black/40 via-[#0E0E10]/70 to-[#0E0E10]" />
+      <div className="absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-black/40 via-black/70 to-black" />
       <div className="relative mx-auto max-w-sm px-6 pt-8">
         <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-300">
           <ChevronLeft className="h-4 w-4" /> Volver a la web
@@ -812,14 +791,14 @@ export function ClientAuth() {
         <p className="mt-1 text-center text-zinc-400">{mode === 'signup' ? 'Gestiona tus citas, valora y recibe recordatorios' : mode === 'reset' ? 'Te enviaremos un enlace por email' : 'Entra para ver y gestionar tus citas'}</p>
 
         {mode !== 'reset' && (
-          <div className="mt-6 flex rounded-full bg-[#1A1A1D] p-1">
+          <div className="mt-6 flex rounded-full bg-ink-800 p-1">
             {(
               [
                 ['login', 'Entrar'],
                 ['signup', 'Crear cuenta']
               ] as const
             ).map(([k, l]) => (
-              <button key={k} onClick={() => setMode(k)} className={`flex-1 rounded-full py-2.5 text-sm font-semibold ${mode === k ? 'bg-accent text-ink' : 'text-zinc-300'}`}>
+              <button key={k} onClick={() => setMode(k)} className={`flex-1 rounded-full py-2.5 text-sm font-semibold ${mode === k ? 'bg-accent text-white' : 'text-zinc-300'}`}>
                 {l}
               </button>
             ))}

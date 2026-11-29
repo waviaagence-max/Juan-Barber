@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { CalendarDays, Clock, Euro, Globe, Home, LogOut, Menu, Scissors, Settings, Smartphone, Star, Users, X } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import { Logo } from '../../components/ui'
+import { Logo, TabBar } from '../../components/ui'
 
 const tabs = [
   { to: '/admin', label: 'Inicio', icon: Home, end: true },
@@ -104,21 +104,7 @@ export default function AdminLayout() {
         </div>
       </div>
 
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-ink-800/95 backdrop-blur-xl md:hidden">
-        <div className="grid grid-cols-5">
-          {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${isActive ? 'text-accent' : 'text-zinc-500'}`}>
-              {({ isActive }) => (
-                <>
-                  <t.icon className="h-6 w-6" strokeWidth={isActive ? 2.2 : 1.7} />
-                  {t.label}
-                  {isActive && <span className="absolute bottom-0 h-[3px] w-10 rounded-full bg-accent" />}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+      <TabBar tabs={tabs} className="md:hidden" />
     </div>
   )
 }

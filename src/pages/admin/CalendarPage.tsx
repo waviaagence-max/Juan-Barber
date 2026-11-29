@@ -78,7 +78,7 @@ export default function CalendarPage() {
       <PageHeader title="Calendario" />
       <div className="mb-4 grid grid-cols-3 rounded-full bg-ink-800 p-1">
         {(['day', 'week', 'month'] as View[]).map((v) => (
-          <button key={v} onClick={() => set({ vista: v })} className={`rounded-full py-2 text-sm font-bold ${view === v ? 'bg-accent text-ink' : 'text-zinc-300'}`}>
+          <button key={v} onClick={() => set({ vista: v })} className={`rounded-full py-2 text-sm font-bold ${view === v ? 'bg-accent text-white' : 'text-zinc-300'}`}>
             {{ day: 'Día', week: 'Semana', month: 'Mes' }[v]}
           </button>
         ))}
@@ -108,7 +108,7 @@ export default function CalendarPage() {
                   <span className="text-xs text-zinc-500">{WEEKDAYS_SHORT[i]}</span>
                   <span
                     className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${
-                      d === selected ? 'bg-accent text-ink' : d === today ? 'ring-1 ring-accent text-accent' : ''
+                      d === selected ? 'bg-accent text-white' : d === today ? 'ring-1 ring-accent text-accent' : ''
                     }`}
                   >
                     {Number(d.slice(8))}

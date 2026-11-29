@@ -41,7 +41,7 @@ export default function Reviews() {
               <p className="text-5xl font-bold">{data.length ? avg.toFixed(1) : '—'}</p>
               <div className="mt-1 flex justify-center gap-0.5">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <Star key={i} className={`h-4 w-4 ${i <= Math.round(avg) ? 'fill-accent text-accent' : 'text-zinc-600'}`} />
+                  <Star key={i} className={`h-4 w-4 ${i <= Math.round(avg) ? 'fill-gold text-gold' : 'text-zinc-600'}`} />
                 ))}
               </div>
               <p className="mt-1 text-xs text-zinc-500">{data.length} valoraciones</p>
@@ -65,7 +65,7 @@ export default function Reviews() {
                 <div className="flex items-center justify-between">
                   <div className="flex gap-0.5">
                     {[1, 2, 3, 4, 5].map((i) => (
-                      <Star key={i} className={`h-4 w-4 ${i <= r.rating ? 'fill-accent text-accent' : 'text-zinc-600'}`} />
+                      <Star key={i} className={`h-4 w-4 ${i <= r.rating ? 'fill-gold text-gold' : 'text-zinc-600'}`} />
                     ))}
                   </div>
                   <span className="text-xs text-zinc-500">{fmtShortDate(r.created_at, tz)}</span>

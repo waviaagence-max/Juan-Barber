@@ -1,3 +1,5 @@
+import { haptic } from './haptics'
+
 const REVEAL = '.card, .reveal, .section-title, [data-reveal]'
 const RIPPLE = 'button, a.btn, .btn, .btn-primary, .btn-outline, .btn-ghost, .chip, [data-ripple]'
 
@@ -9,7 +11,9 @@ export function initMotion() {
     'pointerdown',
     (e) => {
       const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(RIPPLE)
-      if (!el || el.hasAttribute('disabled') || reduce) return
+      if (!el || el.hasAttribute('disabled')) return
+      if (el.matches('.btn, .btn-primary, .btn-outline, .btn-ghost, .btn-danger, .chip, [data-haptic]')) haptic()
+      if (reduce) return
       const r = el.getBoundingClientRect()
       if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
       const host = document.createElement('span')

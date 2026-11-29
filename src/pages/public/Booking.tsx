@@ -167,7 +167,7 @@ export default function Booking() {
                     onClick={() => setServiceId(s.id)}
                     className={`card flex w-full items-center gap-4 p-3 text-left transition ${sel ? 'border-accent bg-accent/10' : 'hover:border-white/20'}`}
                   >
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink-700">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-ink-700" style={{ viewTransitionName: `svc-${s.id}` }}>
                       {s.image_url ? <img src={s.image_url} alt="" className="h-full w-full object-cover" /> : <Scissors className="h-6 w-6 text-accent" />}
                     </div>
                     <div className="flex-1">

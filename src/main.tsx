@@ -14,6 +14,7 @@ import '@fontsource/manrope/700.css'
 import '@fontsource/manrope/800.css'
 import '@fontsource/playfair-display/500-italic.css'
 import '@fontsource/playfair-display/700-italic.css'
+import '@fontsource-variable/big-shoulders-display'
 import './index.css'
 
 initMotion()
