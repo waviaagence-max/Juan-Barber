@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { haptic } from '../lib/haptics'
 import { Frost, SantaHat } from './Xmas'
-import { Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, ImagePlus, Instagram, Loader2, X } from 'lucide-react'
 import { MONTHS, STATUS_LABEL, STATUS_STYLE, WEEKDAYS_SHORT, addDays, weekdayOf } from '../lib/format'
 import type { BookingStatus } from '../lib/types'
 import { uploadMedia } from '../lib/supabase'
@@ -367,4 +367,25 @@ export function CountUp({ text, ms = 900 }: { text: string; ms?: number }) {
   if (!m) return <>{text}</>
   const num = es ? v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)
   return <span className="tabular-nums">{text.slice(0, m.index) + num + text.slice(m.index! + m[0].length)}</span>
+}
+
+export const INSTAGRAM = 'steven_peluquero'
+export const igUrl = (h?: string | null) => `https://www.instagram.com/${(h || INSTAGRAM).replace(/^@/, '')}`
+
+export function InstagramCard({ handle, className = '' }: { handle?: string | null; className?: string }) {
+  const h = (handle || INSTAGRAM).replace(/^@/, '')
+  return (
+    <a href={igUrl(h)} target="_blank" rel="noreferrer" data-haptic className={`ig-card pressable relative flex items-center gap-4 overflow-hidden rounded-[24px] p-[1.5px] ${className}`}>
+      <span className="flex w-full items-center gap-4 rounded-[23px] bg-black/85 p-4">
+        <span className="ig-grad flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
+          <Instagram className="h-7 w-7 text-white" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-zinc-400">Cortes nuevos cada semana</span>
+          <span className="block truncate text-[19px] font-bold">@{h}</span>
+        </span>
+        <span className="ig-grad shrink-0 rounded-full px-4 py-2 text-[15px] font-semibold text-white">Seguir</span>
+      </span>
+    </a>
+  )
 }

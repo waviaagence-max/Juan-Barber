@@ -1,3 +1,4 @@
+import { InstagramCard } from '../../components/ui'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, Clock, Euro, Scissors } from 'lucide-react'
 import { usePublicSettings } from '../../hooks/useData'
@@ -50,6 +51,8 @@ export default function BookingSuccess() {
             <Euro className="h-5 w-5 shrink-0 text-accent" /> {euros(booking.price_cents)}
           </p>
         </div>
+
+        <InstagramCard className="mt-6 text-left" />
 
         {session ? (
           <Link to="/cuenta/reservas" className="btn-primary mt-8 w-full text-lg">

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } fro
 import { ArrowRight, BellRing, CalendarDays, CalendarX2, ChevronRight, Crown, Hash, Instagram, MapPin, Menu, Phone, Radio, Scissors, Star, Ticket, User, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
-import { Logo, Seg, Spinner, WhatsAppIcon } from '../../components/ui'
+import { InstagramCard, Logo, Seg, Spinner, WhatsAppIcon, igUrl } from '../../components/ui'
 import { useSwipe, viewTransition } from '../../lib/gestures'
 import { haptic } from '../../lib/haptics'
 import Logo3D from '../../components/Logo3D'
@@ -94,6 +94,9 @@ export function PublicLayout() {
             </Link>
           </nav>
           <div className="flex items-center gap-1 md:hidden">
+            <a href={igUrl(s?.instagram)} target="_blank" rel="noreferrer" className="p-2" aria-label="Instagram de Juan Barber">
+              <Instagram className="h-6 w-6" strokeWidth={1.8} />
+            </a>
             <Link to="/cuenta" className="p-2" aria-label="Mi cuenta">
               <User className="h-6 w-6" strokeWidth={1.8} />
             </Link>
@@ -151,6 +154,9 @@ export function PublicLayout() {
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-5 text-center md:flex-row md:justify-between">
           <Logo size="sm" />
           <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber · Barbería y peluquería de caballeros en Arganda del Rey (Madrid)</p>
+          <a href={igUrl(s?.instagram)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold text-zinc-300">
+            <Instagram className="h-4 w-4" /> Sígueme en Instagram
+          </a>
           <Link to="/admin" className="text-xs text-zinc-600 hover:text-zinc-400">
             Acceso propietario
           </Link>
@@ -278,6 +284,12 @@ export default function Home() {
             <User className="h-5 w-5" /> Mi cuenta
           </Link>
         </div>
+        <a href={igUrl(s?.instagram)} target="_blank" rel="noreferrer" className="relative mt-5 flex items-center gap-2 text-[15px] font-semibold text-white">
+          <span className="ig-grad flex h-8 w-8 items-center justify-center rounded-[10px]">
+            <Instagram className="h-[18px] w-[18px]" />
+          </span>
+          Sígueme en Instagram
+        </a>
       </section>
 
 
@@ -399,6 +411,12 @@ export default function Home() {
             </div>
           </section>
         )}
+
+        <section className="pt-14">
+          <h2 className="section-title">Míralo antes de venir</h2>
+          <p className="mt-2 text-zinc-400">Los cortes del día, antes y después, en Instagram.</p>
+          <InstagramCard handle={s?.instagram} className="mt-5" />
+        </section>
 
         <section className="pt-14">
           <h2 className="section-title">Tu cuenta</h2>
@@ -545,6 +563,7 @@ export function RafflePage() {
             <p className="relative mt-3 text-center text-sm text-zinc-500">Dime por WhatsApp el número que quieres y te digo si está libre. ¡Suerte a todos!</p>
           </div>
         </section>
+      <InstagramCard className="mt-4" />
     </main>
   )
 }
@@ -564,6 +583,7 @@ export function GalleryPage() {
           </figure>
         ))}
       </div>
+      <InstagramCard className="mt-6" />
       <BookCta className="mt-6" />
     </main>
   )
@@ -633,14 +653,10 @@ export function ContactPage() {
                   <WhatsAppIcon className="h-5 w-5 text-emerald-400" /> <span className="flex-1">WhatsApp</span> <ChevronRight className="h-4 w-4 text-zinc-600" />
                 </a>
               )}
-              {s?.instagram && (
-                <a href={`https://instagram.com/${s.instagram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3.5">
-                  <Instagram className="h-5 w-5 text-zinc-400" strokeWidth={1.8} /> <span className="flex-1">@{s.instagram.replace(/^@/, '')}</span> <ChevronRight className="h-4 w-4 text-zinc-600" />
-                </a>
-              )}
-              {!s?.address && !s?.phone && !wa && !s?.instagram && <p className="px-4 py-3.5 text-sm text-zinc-500">Pronto publicaremos nuestros datos de contacto.</p>}
+              {!s?.address && !s?.phone && !wa && <p className="px-4 py-3.5 text-sm text-zinc-500">De momento, escríbeme por Instagram.</p>}
             </div>
           </div>
+      <InstagramCard handle={s?.instagram} className="mt-4" />
       <BookCta className="mt-6" />
     </main>
   )
