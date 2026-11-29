@@ -15,7 +15,7 @@ export default function Logo3D({ className = '' }: { className?: string }) {
     let raf = 0
     const apply = () => {
       raf = 0
-      const ry = reduce ? 0 : window.scrollY * 0.9 + tx
+      const ry = reduce ? 0 : window.scrollY * 0.3 + tx
       el.style.setProperty('--ry', `${ry}deg`)
       el.style.setProperty('--rx', `${reduce ? 0 : 8 + ty}deg`)
     }

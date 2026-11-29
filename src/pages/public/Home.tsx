@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { ArrowRight, BellRing, CalendarDays, CalendarX2, ChevronRight, Crown, Hash, Instagram, MapPin, Menu, Phone, Radio, Scissors, Star, Ticket, User, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -45,6 +45,19 @@ export function PublicLayout() {
   const wa = s?.whatsapp || s?.phone
   const nav: [string, string][] = [['Inicio', '/'], ['Servicios', '/servicios'], ['Reservar', '/reservar'], ['Rifa', '/rifa'], ...(gallery.data?.length ? ([['Galería', '/galeria']] as [string, string][]) : []), ['Horarios', '/horarios'], ['Contacto', '/contacto']]
 
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY
+    const on = () => {
+      const y = window.scrollY
+      if (Math.abs(y - last) < 8) return
+      setHidden(y > last && y > 90)
+      last = y
+    }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+
   useEffect(() => {
     window.scrollTo(0, 0)
     setMenu(false)
@@ -52,7 +65,7 @@ export function PublicLayout() {
 
   return (
     <div className="min-h-screen bg-ink text-bone">
-      <header className="pt-safe sticky top-0 z-40 border-b border-white/[0.06] bg-black/60 backdrop-blur-2xl backdrop-saturate-150">
+      <header style={{ transform: hidden ? 'translateY(-100%)' : undefined }} className="pt-safe sticky top-0 z-40 transition-transform duration-300 border-b border-white/[0.06] bg-black/60 backdrop-blur-2xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
           <Link to="/" aria-label="Juan Barber">
             <Logo size="sm" />
@@ -193,6 +206,15 @@ export default function Home() {
     if (error) throw error
     return (data as { avg_rating: number | null; total: number; recent: { name: string; rating: number; comment: string; created_at: string }[] }[])[0]
   }, [])
+  const heroRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = heroRef.current
+    if (!el) return
+    const on = () => el.style.setProperty('--hp', String(Math.min(1, window.scrollY / (el.offsetHeight * 0.6))))
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
   const first = services.data?.[0]
   const next = useAsync(async () => {
     if (!first) return null
@@ -215,9 +237,10 @@ export default function Home() {
 
   return (
     <>
-      <section className="relative flex flex-col items-center overflow-hidden px-5 pb-10 pt-8 text-center">
-        <img src={`${BASE}images/corte-diseno.jpg`} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%] opacity-60" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black" />
+      <section ref={heroRef} className="relative flex flex-col items-center overflow-hidden px-5 pb-10 pt-8 text-center">
+        <img src={`${BASE}images/corte-diseno.jpg`} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]" style={{ opacity: 'calc(0.55 + var(--hp, 0) * 0.45)', transform: 'scale(calc(1.08 - var(--hp, 0) * 0.08))' }} />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black" style={{ opacity: 'calc(1 - var(--hp, 0) * 0.75)' }} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black to-transparent" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(227,176,69,0.38),transparent_60%)] mix-blend-screen" />
         <Logo3D className="relative w-[min(78vw,380px)]" />
         <div className="gold-rule relative mt-7" />
