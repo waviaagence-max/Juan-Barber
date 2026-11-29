@@ -51,7 +51,7 @@ export default function Reviews() {
                 <div key={d.n} className="flex items-center gap-2 text-xs text-zinc-400">
                   <span className="w-3">{d.n}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink-600">
-                    <div className="h-full rounded-full bg-accent" style={{ width: `${data.length ? (d.c / data.length) * 100 : 0}%` }} />
+                    <div className="bar-grow-x h-full rounded-full bg-accent" style={{ width: `${data.length ? (d.c / data.length) * 100 : 0}%` }} />
                   </div>
                   <span className="w-5 text-right">{d.c}</span>
                 </div>

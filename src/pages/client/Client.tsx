@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Bell,
@@ -26,7 +26,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { usePublicSettings } from '../../hooks/useData'
-import { ErrorBox, Logo, Sheet, Spinner, SuccessBox, Toggle, WhatsAppIcon } from '../../components/ui'
+import { CountUp, ErrorBox, Logo, Sheet, Spinner, SuccessBox, Toggle, WhatsAppIcon } from '../../components/ui'
 import { DEFAULT_TZ, euros, fmtLongDate, fmtTime, waLink } from '../../lib/format'
 import { cancelMyBooking, getMyBookings, getMyProfile, icsFor, rateBooking, saveMyProfile, type ClientProfile, type MyBooking } from '../../lib/client'
 import type { BookingStatus } from '../../lib/types'
@@ -68,9 +68,10 @@ export function useClient() {
   return useOutletContext<Ctx>()
 }
 
-const lightCard = 'rounded-2xl bg-[#F4F3F0] text-ink shadow-[0_8px_24px_-12px_rgba(0,0,0,.6)]'
+const lightCard = 'reveal rounded-2xl bg-[#F4F3F0] text-ink shadow-[0_8px_24px_-12px_rgba(0,0,0,.6)] transition-shadow hover:shadow-[0_14px_30px_-12px_rgba(227,176,69,.45)]'
 
 export function ClientLayout() {
+  const location = useLocation()
   const { session, loading: authLoading } = useAuth()
   const settings = usePublicSettings()
   const [profile, setProfile] = useState<ClientProfile | null>(null)
@@ -112,7 +113,7 @@ export function ClientLayout() {
   return (
     <div className="min-h-screen bg-[#0E0E10] text-bone">
       <div className="mx-auto min-h-screen max-w-lg pb-28">
-        {loading ? <Spinner full /> : !profile ? <CompleteProfile onDone={reload} email={ctx.email} /> : <Outlet context={ctx} />}
+        {loading ? <Spinner full /> : !profile ? <CompleteProfile onDone={reload} email={ctx.email} /> : <div key={location.pathname} className="page-in"><Outlet context={ctx} /></div>}
       </div>
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-[#141416]/95 backdrop-blur-xl">
         <div className="mx-auto grid max-w-lg grid-cols-4">
@@ -242,7 +243,7 @@ export function ClientHome() {
             <Link key={s.label} to={s.to} className={`${lightCard} relative flex items-center gap-3 py-4 pl-3.5 pr-6`}>
               <s.icon className="h-8 w-8 shrink-0 text-accent-600" strokeWidth={1.8} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[26px] font-bold leading-none">{s.value}</span>
+                <span className="block text-[26px] font-bold leading-none"><CountUp text={String(s.value)} /></span>
                 <span className="mt-1 block whitespace-nowrap text-[12.5px] text-zinc-600">{s.label}</span>
               </span>
               <ChevronRight className="absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -250,7 +251,7 @@ export function ClientHome() {
           ))}
         </div>
 
-        <section className="rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+        <section className="reveal rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-[17px] font-semibold">
               <CalendarDays className="h-5 w-5 text-accent" /> Tu próxima cita
@@ -292,7 +293,7 @@ export function ClientHome() {
           <ChevronRight className="h-5 w-5 text-zinc-500" />
         </Link>
 
-        <section className="rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+        <section className="reveal rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-[17px] font-semibold">
               <Mail className="h-5 w-5 text-accent" /> Tus datos
@@ -351,7 +352,7 @@ export function ClientBookings() {
       />
       <div className="space-y-4 px-4">
         {next && (
-          <section className="rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+          <section className="reveal rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
             <div className="flex items-center gap-3">
               <CalendarDays className="h-9 w-9 text-accent" strokeWidth={1.7} />
               <div className="min-w-0 flex-1">
@@ -384,7 +385,7 @@ export function ClientBookings() {
         </div>
 
         {list.length === 0 && <p className="rounded-2xl bg-[#1A1A1D] p-6 text-center text-zinc-400">No hay reservas aquí.</p>}
-        <div className="space-y-3">
+        <div key={tab} className="page-in space-y-3">
           {list.map((b) => (
             <button key={b.id} onClick={() => set('cita', b.id)} className={`${lightCard} flex w-full items-center gap-4 p-3 text-left`}>
               <DateBlock iso={b.starts_at} tz={tz} />

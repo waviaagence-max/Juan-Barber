@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, Euro, MessageCircl
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
-import { ErrorBox, Spinner, WhatsAppIcon } from '../../components/ui'
+import { CountUp, ErrorBox, Spinner, WhatsAppIcon } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
 import { STATUS_LABEL, addDays, dayKey, dayRangeUtc, euros, fmtTime, todayKey } from '../../lib/format'
 import { markReminderSent, reminderLink } from '../../lib/reminders'
@@ -128,12 +128,12 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (
-          <div key={k.label} className="card p-4" onClick={() => 'to' in k && k.to && navigate(k.to as string)}>
+          <div key={k.label} className={`card p-4 ${'to' in k && k.to ? 'hover-lift cursor-pointer' : ''}`} onClick={() => 'to' in k && k.to && navigate(k.to as string)}>
             <div className="flex items-start justify-between">
               <k.icon className="h-6 w-6 text-accent" strokeWidth={1.8} />
               {k.trend}
             </div>
-            <p className="mt-3 text-[28px] font-bold leading-none tracking-tight">{k.value}</p>
+            <p className="mt-3 text-[28px] font-bold leading-none tracking-tight"><CountUp text={k.value} /></p>
             <p className="mt-1.5 text-sm text-zinc-400">{k.label}</p>
           </div>
         ))}
@@ -168,7 +168,7 @@ export default function Dashboard() {
                 <MoreVertical className="h-5 w-5" />
               </button>
               {menu === b.id && (
-                <div className="absolute right-3 top-12 z-20 w-56 overflow-hidden rounded-xl border border-white/10 bg-ink-700 shadow-2xl">
+                <div className="menu-in absolute right-3 top-12 z-20 w-56 overflow-hidden rounded-xl border border-white/10 bg-ink-700 shadow-2xl">
                   {b.status === 'pending' && (
                     <button onClick={() => setStatus(b.id, 'confirmed')} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
                       <Check className="h-4 w-4 text-emerald-400" /> Confirmar

@@ -166,9 +166,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   }, [open])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" onClick={onClose}>
+    <div className="fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" onClick={onClose}>
       <div
-        className="pb-safe max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-ink-800 sm:max-w-lg sm:rounded-3xl"
+        className="sheet-in pb-safe max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-ink-800 sm:max-w-lg sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal
@@ -247,4 +247,38 @@ export function WhatsAppIcon({ className = 'h-5 w-5' }: { className?: string }) 
       <path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.43 9.43 0 0 1-1.44-5.02c0-5.2 4.24-9.44 9.45-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.76 6.68c0 5.21-4.24 9.44-9.45 9.44m8.04-17.48A11.3 11.3 0 0 0 12.05.7C5.78.7.68 5.8.68 12.06c0 2 .52 3.96 1.52 5.68L.58 23.7l6.1-1.6a11.33 11.33 0 0 0 5.37 1.37h.01c6.27 0 11.37-5.1 11.37-11.37 0-3.04-1.18-5.89-3.33-8.04" />
     </svg>
   )
+}
+
+export function CountUp({ text, ms = 900 }: { text: string; ms?: number }) {
+  const m = text.match(/-?[\d.]+(?:,\d+)?/)
+  const dec = m && m[0].includes(',') ? m[0].split(',')[1].length : 0
+  const target = m ? parseFloat(m[0].replace(/\./g, '').replace(',', '.')) : 0
+  const [v, setV] = useState(target)
+  const from = useRef(0)
+  useEffect(() => {
+    if (!m || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setV(target)
+      from.current = target
+      return
+    }
+    const start = performance.now()
+    const a = from.current
+    let raf = 0
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / ms)
+      const e = 1 - Math.pow(1 - k, 3)
+      setV(a + (target - a) * e)
+      if (k < 1) raf = requestAnimationFrame(tick)
+      else from.current = target
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      from.current = target
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, ms])
+  if (!m) return <>{text}</>
+  const num = v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+  return <span className="tabular-nums">{text.slice(0, m.index) + num + text.slice(m.index! + m[0].length)}</span>
 }

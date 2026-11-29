@@ -86,3 +86,231 @@
 .pole-anim {
   animation: pole 2.2s linear infinite;
 }
+
+/* ---------- Motion ---------- */
+.rv:not(.rv-in) {
+  opacity: 0;
+  transform: translateY(14px) scale(0.985);
+}
+.rv {
+  transition:
+    opacity 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--rv-d, 0ms),
+    transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--rv-d, 0ms),
+    border-color 0.2s,
+    box-shadow 0.25s,
+    background-color 0.2s;
+}
+.rv-in {
+  opacity: 1;
+}
+
+.ripple-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.18;
+  transform: scale(0);
+  animation: ripple 0.6s ease-out forwards;
+}
+@keyframes ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  a.card:hover,
+  .card[role='button']:hover,
+  .card.hover-lift:hover,
+  .card[class*='cursor-pointer']:hover {
+    transform: translateY(-3px);
+    border-color: rgba(227, 176, 69, 0.35);
+    box-shadow: 0 14px 34px -16px rgba(227, 176, 69, 0.35);
+  }
+  .btn-primary:hover {
+    box-shadow: 0 10px 26px -10px rgba(227, 176, 69, 0.7);
+    transform: translateY(-1px);
+  }
+  .chip:hover:not(.chip-active) {
+    border-color: rgba(227, 176, 69, 0.45);
+  }
+  .img-zoom:hover img {
+    transform: scale(1.08);
+  }
+}
+.img-zoom img {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.chip {
+  transition:
+    transform 0.15s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.chip:active {
+  transform: scale(0.94);
+}
+.chip-active {
+  animation: pop 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.page-in {
+  animation: page-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.fade-in {
+  animation: fade-in 0.25s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.sheet-in {
+  animation: sheet-in 0.38s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+.menu-in {
+  transform-origin: top right;
+  animation: menu-in 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-4px);
+  }
+}
+
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bar-grow-x {
+  transform-origin: left;
+  animation: bar-grow-x 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #1a1b1f 0%, #2a2b31 50%, #1a1b1f 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- 3D logo ---------- */
+.logo3d-stage {
+  perspective: 1100px;
+}
+.logo3d-float {
+  animation: float 5s ease-in-out infinite;
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-16px);
+  }
+}
+.logo3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  will-change: transform;
+}
+.logo3d img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.logo3d .l-front,
+.logo3d .l-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(0 0 22px rgba(227, 176, 69, 0.28));
+}
+.logo3d .l-layer {
+  position: absolute;
+  inset: 0;
+}
+.logo3d-shadow {
+  animation: shadow 5s ease-in-out infinite;
+}
+@keyframes shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleX(0.78);
+    opacity: 0.3;
+  }
+}
+.shine {
+  background: linear-gradient(100deg, #f3d68e 20%, #fff7dd 40%, #e3b045 60%, #f3d68e 80%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 4s linear infinite;
+}
+@keyframes shine {
+  to {
+    background-position: -200% center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

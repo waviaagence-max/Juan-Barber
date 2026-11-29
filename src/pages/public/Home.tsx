@@ -1,11 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, ChevronLeft, ChevronRight, Clock, Gem, Instagram, MapPin, Menu, Phone, Scissors, Star, User, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Clock, Gem, Instagram, MapPin, Menu, Phone, Scissors, Star, User, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
 import { Logo, Spinner, WhatsAppIcon } from '../../components/ui'
+import Logo3D from '../../components/Logo3D'
 import { DEFAULT_TZ, WEEKDAY_NAMES, addDays, euros, fmtTime, hhmm, todayKey, waLink, weekdayOf } from '../../lib/format'
 import type { BusinessBreak, BusinessHour, GalleryImage, Service } from '../../lib/types'
+
+const CATS = ['Todos', 'Cortes', 'Fade', 'Barba', 'Combos', 'Niños'] as const
+type Cat = (typeof CATS)[number]
+const catOf = (n: string): Cat => {
+  const t = n.toLowerCase()
+  if (t.includes('niñ')) return 'Niños'
+  if (t.includes('+')) return 'Combos'
+  if (t.includes('fade')) return 'Fade'
+  if (t.includes('barba')) return 'Barba'
+  return 'Cortes'
+}
 
 const DAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 
@@ -24,6 +36,7 @@ function BeardIcon({ className = 'h-7 w-7' }: { className?: string }) {
 export default function Home() {
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+  const [cat, setCat] = useState<Cat>('Todos')
   const settings = usePublicSettings()
   const tz = settings.data?.timezone ?? DEFAULT_TZ
   const today = todayKey(tz)
@@ -117,7 +130,7 @@ export default function Home() {
       </header>
 
       {menu && (
-        <div className="pt-safe fixed inset-0 z-50 flex flex-col bg-ink md:hidden">
+        <div className="pt-safe fade-in fixed inset-0 z-50 flex flex-col bg-ink md:hidden">
           <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3">
             <Logo size="sm" />
             <button onClick={() => setMenu(false)} className="p-2" aria-label="Cerrar menú">
@@ -141,15 +154,17 @@ export default function Home() {
       )}
 
       <section className="relative overflow-hidden">
-        <img src={`${import.meta.env.BASE_URL}images/corte-diseno.jpg`} alt="Corte con diseño de Juan Barber" className="absolute inset-0 h-full w-full object-cover object-[60%_35%] md:object-[50%_30%]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/75 to-ink/20" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/40" />
-      <div className="relative mx-auto max-w-5xl px-5">
-        <section className="pb-16 pt-24 sm:pb-24 sm:pt-32">
-          <h1 className="max-w-2xl text-[2.6rem] font-extrabold uppercase leading-[1.05] tracking-tight text-white sm:text-6xl">{s?.tagline || 'Tu barbería de confianza'}</h1>
-          <p className="mt-4 max-w-md text-lg text-zinc-300">{s?.subtitle || 'Cortes modernos, con el mejor acabado.'}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button onClick={() => scrollTo('#reservar')} className="btn-primary px-6 py-3.5 text-base">
+        <img src={`${import.meta.env.BASE_URL}images/corte-diseno.jpg`} alt="" className="absolute inset-0 h-full w-full scale-105 object-cover object-[55%_30%] opacity-45 blur-[2px]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/70 via-ink/80 to-ink" />
+        <div className="pointer-events-none absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-accent/20 blur-[90px]" />
+        <div className="relative mx-auto flex min-h-[calc(100svh-64px)] max-w-5xl flex-col items-center justify-center px-5 pb-14 pt-8 text-center">
+          <Logo3D className="w-[min(86vw,460px)]" />
+          <h1 className="page-in mt-8 max-w-2xl text-[2.3rem] font-extrabold uppercase leading-[1.05] tracking-tight text-white sm:text-6xl">
+            {s?.tagline || 'Tu barbería de confianza'}
+          </h1>
+          <p className="page-in mt-3 max-w-md text-lg text-zinc-300">{s?.subtitle || 'Cortes modernos, con el mejor acabado.'}</p>
+          <div className="page-in mt-7 flex flex-wrap justify-center gap-3">
+            <button onClick={() => scrollTo('#reservar')} className="btn-primary px-7 py-3.5 text-base">
               Reservar cita <ArrowRight className="h-5 w-5" />
             </button>
             {wa && (
@@ -158,8 +173,11 @@ export default function Home() {
               </a>
             )}
           </div>
-        </section>
-      </div>
+          <button onClick={() => scrollTo('#reservar')} className="mt-10 flex flex-col items-center gap-1 text-xs uppercase tracking-[0.2em] text-zinc-400" aria-label="Bajar">
+            Desliza
+            <ChevronDown className="h-5 w-5 animate-bounce text-accent" />
+          </button>
+        </div>
       </section>
 
       <main className="mx-auto max-w-5xl px-5">
@@ -255,12 +273,23 @@ export default function Home() {
 
         <section id="servicios" className="scroll-mt-20 pt-16">
           <h2 className="section-title">Servicios y precios</h2>
+          <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5">
+            {CATS.map((c) => (
+              <button key={c} onClick={() => setCat(c)} className={`chip shrink-0 px-4 py-2 text-sm ${cat === c ? 'chip-active' : ''}`}>
+                {c}
+              </button>
+            ))}
+          </div>
           {services.loading ? (
-            <Spinner />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-[104px] rounded-2xl" />
+              ))}
+            </div>
           ) : (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {services.data?.map((sv) => (
-                <Link key={sv.id} to={`/reservar?servicio=${sv.id}`} className="card flex items-center gap-4 p-3 transition hover:border-white/15">
+            <div key={cat} className="mt-4 grid gap-3 sm:grid-cols-2">
+              {services.data?.filter((sv) => cat === 'Todos' || catOf(sv.name) === cat).map((sv) => (
+                <Link key={sv.id} to={`/reservar?servicio=${sv.id}`} className="card img-zoom flex items-center gap-4 p-3">
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-700">
                     {sv.image_url ? <img src={sv.image_url} alt={sv.name} loading="lazy" className="h-full w-full object-cover" /> : <Scissors className="m-6 h-8 w-8 text-zinc-500" />}
                   </div>

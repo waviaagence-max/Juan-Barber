@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Banknote, CheckCircle2, CreditCard, Euro, HandCoins
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
-import { ErrorBox, Spinner } from '../../components/ui'
+import { CountUp, ErrorBox, Spinner } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
 import { addDays, dayKey, dayRangeUtc, euros, fmtShortDate, fmtTime, startOfWeek, todayKey, weekdayOf } from '../../lib/format'
 import { METHOD_LABEL, finishBooking, undoPayment, type PayMethod } from '../../lib/payments'
@@ -143,7 +143,7 @@ export default function Payments() {
       <div className="card relative overflow-hidden p-5">
         <div className="absolute -right-6 -top-6 h-32 w-32 rounded-full bg-accent/10 blur-2xl" />
         <p className="text-sm text-zinc-400">Total cobrado</p>
-        <p className="mt-1 text-[44px] font-bold leading-none tracking-tight">{euros(sum)}</p>
+        <p className="mt-1 text-[44px] font-bold leading-none tracking-tight"><CountUp text={euros(sum)} /></p>
         <div className="mt-2">
           <Delta cur={sum} prev={prevSum} />
         </div>
@@ -157,7 +157,7 @@ export default function Payments() {
         ].map((k) => (
           <div key={k.l} className="card p-3.5">
             <k.icon className="h-5 w-5 text-accent" strokeWidth={1.8} />
-            <p className="mt-2 text-xl font-bold">{k.v}</p>
+            <p className="mt-2 text-xl font-bold"><CountUp text={String(k.v)} /></p>
             <p className="text-xs text-zinc-400">{k.l}</p>
           </div>
         ))}
@@ -166,9 +166,9 @@ export default function Payments() {
       <section className="card mt-4 p-4">
         <h2 className="mb-4 font-semibold">{range === 'hoy' ? 'Por hora' : range === 'anio' ? 'Por mes' : 'Por día'}</h2>
         <div className="flex h-40 items-end gap-1">
-          {buckets.map((b) => (
-            <div key={b.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <div className={`w-full rounded-t-md ${b.value ? 'bg-accent' : 'bg-ink-600'}`} style={{ height: `${Math.max(3, (b.value / max) * 100)}%` }} title={euros(b.value)} />
+          {buckets.map((b, bi) => (
+            <div key={`${range}-${b.key}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+              <div className={`bar-grow w-full rounded-t-md ${b.value ? 'bg-gradient-to-t from-accent-600 to-accent-300' : 'bg-ink-600'}`} style={{ animationDelay: `${Math.min(bi * 25, 500)}ms`, height: `${Math.max(3, (b.value / max) * 100)}%` }} title={euros(b.value)} />
               {buckets.length <= 14 || +b.label % 5 === 0 || b.label === '1' ? <span className="text-[10px] text-zinc-500">{b.label}</span> : <span className="text-[10px]">&nbsp;</span>}
             </div>
           ))}
@@ -189,7 +189,7 @@ export default function Payments() {
                   <span className="font-semibold">{euros(v)}</span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink-600">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${sum ? (v / sum) * 100 : 0}%` }} />
+                  <div className="bar-grow-x h-full rounded-full bg-accent" style={{ width: `${sum ? (v / sum) * 100 : 0}%` }} />
                 </div>
               </div>
             )

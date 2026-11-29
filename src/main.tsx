@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './hooks/useAuth'
 import { registerServiceWorker } from './lib/push'
+import { initMotion } from './lib/motion'
 import { supabase } from './lib/supabase'
 import '@fontsource/bebas-neue/400.css'
 import '@fontsource/kaushan-script/400.css'
@@ -15,6 +16,7 @@ import '@fontsource/playfair-display/500-italic.css'
 import '@fontsource/playfair-display/700-italic.css'
 import './index.css'
 
+initMotion()
 if (import.meta.env.PROD) registerServiceWorker()
 
 async function boot() {
