@@ -575,7 +575,7 @@ export function ClientAccount() {
       />
       <div className="space-y-3 px-4">
         <div className="flex justify-center py-4">
-          <Logo size="xl" />
+          <img src={`${base}images/logo-juan-barber-bn.webp`} alt="Juan Barber" className="h-40 w-auto object-contain" />
         </div>
         <button onClick={() => setPanel('edit')} className={`${lightCard} flex w-full items-center gap-4 p-4 text-left`}>
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-ink text-xl font-bold text-accent">{initials}</span>
