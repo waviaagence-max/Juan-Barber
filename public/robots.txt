@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://waviaagence-max.github.io/Juan-Barber/sitemap.xml

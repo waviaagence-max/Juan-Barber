@@ -11,6 +11,15 @@ import { DEFAULT_TZ, WEEKDAY_NAMES, addDays, euros, fmtTime, hhmm, todayKey, waL
 import type { BusinessBreak, BusinessHour, GalleryImage, PublicSettings, Service } from '../../lib/types'
 
 const PRIZES = ['Teñido completo platinado + corte', 'Mechas platinadas con corte', 'Tratamiento facial deluxe', '4 cortes gratis en enero', '2 cortes gratis en enero', '1 corte gratis en enero']
+const FAQ: [string, string][] = [["¿Cómo reservo cita en Juan Barber?", "Desde la web: eliges el servicio, el día y la hora, y recibes la confirmación al momento. No hace falta registrarse ni llamar."], ["¿Cuánto cuesta un corte de pelo en Juan Barber?", "El corte de pelo cuesta 15€, el taper 16€, el fade 18€ y el arreglo de barba 10€. Corte + barba son 20€ y el corte de niño 12€."], ["¿Dónde está Juan Barber?", "Juan Barber es una barbería de Arganda del Rey, en la Comunidad de Madrid."], ["¿Puedo cancelar o cambiar mi cita?", "Sí. Con tu cuenta de cliente puedes ver tus citas y cancelarlas hasta 2 horas antes sin llamar."]]
+const TITLES: Record<string, string> = {
+  '/': 'Juan Barber | Barbería y peluquería de caballeros en Arganda del Rey',
+  '/servicios': 'Servicios y precios | Juan Barber, barbería en Arganda del Rey',
+  '/rifa': 'Rifa | Juan Barber, barbería en Arganda del Rey',
+  '/galeria': 'Galería de cortes | Juan Barber, barbería en Arganda del Rey',
+  '/horarios': 'Horarios | Juan Barber, barbería en Arganda del Rey',
+  '/contacto': 'Contacto | Juan Barber, barbería en Arganda del Rey'
+}
 const CATS = ['Todos', 'Cortes', 'Fade', 'Barba', 'Combos', 'Niños'] as const
 type Cat = (typeof CATS)[number]
 const catOf = (n: string): Cat => {
@@ -60,6 +69,7 @@ export function PublicLayout() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    document.title = TITLES[pathname] ?? TITLES['/']
     setMenu(false)
   }, [pathname])
 
@@ -140,7 +150,7 @@ export function PublicLayout() {
       <footer className="border-t border-white/[0.06] py-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-5 text-center md:flex-row md:justify-between">
           <Logo size="sm" />
-          <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber</p>
+          <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber · Barbería y peluquería de caballeros en Arganda del Rey (Madrid)</p>
           <Link to="/admin" className="text-xs text-zinc-600 hover:text-zinc-400">
             Acceso propietario
           </Link>
@@ -181,7 +191,7 @@ function ServiceRow({ sv, first }: { sv: Service; first: boolean }) {
       className={`pressable flex items-center gap-3.5 px-4 py-3 active:bg-white/5 ${first ? '' : 'border-t border-white/[0.07]'}`}
     >
       <span className="h-[52px] w-[52px] shrink-0 overflow-hidden rounded-[14px] bg-ink-700" style={{ viewTransitionName: `svc-${sv.id}` }}>
-        {sv.image_url ? <img src={sv.image_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Scissors className="m-3.5 h-6 w-6 text-zinc-500" />}
+        {sv.image_url ? <img src={sv.image_url} alt={`${sv.name} en Juan Barber, Arganda del Rey`} loading="lazy" className="h-full w-full object-cover" /> : <Scissors className="m-3.5 h-6 w-6 text-zinc-500" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] font-semibold text-white">{sv.name}</span>
@@ -238,7 +248,7 @@ export default function Home() {
   return (
     <>
       <section ref={heroRef} className="relative flex flex-col items-center overflow-hidden px-5 pb-10 pt-8 text-center">
-        <img src={`${BASE}images/corte-diseno.jpg`} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]" style={{ opacity: 'calc(0.55 + var(--hp, 0) * 0.45)', transform: 'scale(calc(1.08 - var(--hp, 0) * 0.08))' }} />
+        <img src={`${BASE}images/corte-diseno.jpg`} alt="Corte con diseño hecho en Juan Barber, barbería de Arganda del Rey" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]" style={{ opacity: 'calc(0.55 + var(--hp, 0) * 0.45)', transform: 'scale(calc(1.08 - var(--hp, 0) * 0.08))' }} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black" style={{ opacity: 'calc(1 - var(--hp, 0) * 0.75)' }} />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black to-transparent" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(227,176,69,0.38),transparent_60%)] mix-blend-screen" />
@@ -251,7 +261,10 @@ export default function Home() {
             </span>
           ))}
         </h1>
-        <p className="relative mt-4 max-w-sm text-[17px] text-zinc-400">{s?.subtitle || 'Reserva en 30 segundos. Sin llamadas, sin colas.'}</p>
+        <p className="relative mt-4 flex items-center gap-1.5 text-sm font-semibold text-gold-300">
+          <MapPin className="h-4 w-4" /> Barbería en Arganda del Rey
+        </p>
+        <p className="relative mt-2 max-w-sm text-[17px] text-zinc-400">{s?.subtitle || 'Reserva en 30 segundos. Sin llamadas, sin colas.'}</p>
         <Link to="/reservar" className="btn-primary relative mt-7 w-full py-4 text-[17px] sm:w-auto sm:px-10">
           <CalendarDays className="h-5 w-5" /> Reservar cita
         </Link>
@@ -417,6 +430,23 @@ export default function Home() {
               <span className="block text-gold-grad">Del resto me encargo yo.</span>
             </p>
             <BookCta className="sm:w-auto sm:px-10" />
+          </div>
+        </section>
+
+        <section className="pt-14">
+          <h2 className="section-title">Tu barbería en Arganda del Rey</h2>
+          <p className="mt-3 max-w-2xl text-zinc-400">
+            Juan Barber es una barbería y peluquería de caballeros en Arganda del Rey (Madrid). Corte de pelo clásico, taper, fade y degradados, arreglo de barba, cejas y corte de niño, con cita online para que no esperes.
+          </p>
+          <div className="mt-5 overflow-hidden rounded-[20px] bg-ink-800">
+            {FAQ.map(([q, a], i) => (
+              <details key={q} className={`group px-4 ${i ? 'border-t border-white/[0.07]' : ''}`}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-[16px] font-semibold">
+                  {q} <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500 transition-transform group-open:rotate-90" />
+                </summary>
+                <p className="pb-4 text-zinc-400">{a}</p>
+              </details>
+            ))}
           </div>
         </section>
 
