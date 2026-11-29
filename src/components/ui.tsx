@@ -370,10 +370,11 @@ export function CountUp({ text, ms = 900 }: { text: string; ms?: number }) {
 }
 
 export const INSTAGRAM = 'steven_peluquero'
-export const igUrl = (h?: string | null) => `https://www.instagram.com/${(h || INSTAGRAM).replace(/^@/, '')}`
+export const igUrl = (_h?: string | null) => `https://www.instagram.com/${INSTAGRAM}/`
 
 export function InstagramCard({ handle, className = '' }: { handle?: string | null; className?: string }) {
-  const h = (handle || INSTAGRAM).replace(/^@/, '')
+  void handle
+  const h = INSTAGRAM
   return (
     <a href={igUrl(h)} target="_blank" rel="noreferrer" data-haptic className={`ig-card pressable relative flex items-center gap-4 overflow-hidden rounded-[24px] p-[1.5px] ${className}`}>
       <span className="flex w-full items-center gap-4 rounded-[23px] bg-black/85 p-4">
