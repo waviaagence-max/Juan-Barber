@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
-import { ArrowRight, BellRing, CalendarDays, CalendarX2, ChevronRight, Crown, Hash, Instagram, MapPin, Menu, Phone, Radio, Scissors, Star, Ticket, User, X } from 'lucide-react'
+import { ArrowRight, BellRing, CalendarDays, CalendarX2, ChevronRight, Instagram, MapPin, Menu, Phone, Scissors, Star, User, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, usePublicSettings, unwrap } from '../../hooks/useData'
 import { InstagramCard, Logo, Seg, Spinner, WhatsAppIcon, igUrl } from '../../components/ui'
@@ -10,12 +10,10 @@ import Logo3D from '../../components/Logo3D'
 import { DEFAULT_TZ, WEEKDAY_NAMES, addDays, euros, fmtTime, hhmm, todayKey, waLink, weekdayOf } from '../../lib/format'
 import type { BusinessBreak, BusinessHour, GalleryImage, PublicSettings, Service } from '../../lib/types'
 
-const PRIZES = ['Teñido completo platinado + corte', 'Mechas platinadas con corte', 'Tratamiento facial deluxe', '4 cortes gratis en enero', '2 cortes gratis en enero', '1 corte gratis en enero']
 const FAQ: [string, string][] = [["¿Cómo reservo cita en Juan Barber?", "Desde la web: eliges el servicio, el día y la hora, y recibes la confirmación al momento. No hace falta registrarse ni llamar."], ["¿Cuánto cuesta un corte de pelo en Juan Barber?", "El corte de pelo cuesta 15€, el taper 16€, el fade 18€ y el arreglo de barba 10€. Corte + barba son 20€ y el corte de niño 12€."], ["¿Dónde está Juan Barber?", "Juan Barber es una barbería de Arganda del Rey, en la Comunidad de Madrid."], ["¿Puedo cancelar o cambiar mi cita?", "Sí. Con tu cuenta de cliente puedes ver tus citas y cancelarlas hasta 2 horas antes sin llamar."]]
 const TITLES: Record<string, string> = {
   '/': 'Juan Barber | Barbería y peluquería de caballeros en Arganda del Rey',
   '/servicios': 'Servicios y precios | Juan Barber, barbería en Arganda del Rey',
-  '/rifa': 'Rifa | Juan Barber, barbería en Arganda del Rey',
   '/galeria': 'Galería de cortes | Juan Barber, barbería en Arganda del Rey',
   '/horarios': 'Horarios | Juan Barber, barbería en Arganda del Rey',
   '/contacto': 'Contacto | Juan Barber, barbería en Arganda del Rey'
@@ -52,7 +50,7 @@ export function PublicLayout() {
   const s = settings.data
   const tz = s?.timezone ?? DEFAULT_TZ
   const wa = s?.whatsapp || s?.phone
-  const nav: [string, string][] = [['Inicio', '/'], ['Servicios', '/servicios'], ['Reservar', '/reservar'], ['Rifa', '/rifa'], ...(gallery.data?.length ? ([['Galería', '/galeria']] as [string, string][]) : []), ['Horarios', '/horarios'], ['Contacto', '/contacto']]
+  const nav: [string, string][] = [['Inicio', '/'], ['Servicios', '/servicios'], ['Reservar', '/reservar'], ...(gallery.data?.length ? ([['Galería', '/galeria']] as [string, string][]) : []), ['Horarios', '/horarios'], ['Contacto', '/contacto']]
 
   const [hidden, setHidden] = useState(false)
   useEffect(() => {
@@ -131,13 +129,13 @@ export function PublicLayout() {
         </div>
       )}
 
-      <button onClick={() => navigate('/rifa')} className="ticker block w-full py-2 text-left" aria-label="Ver la rifa de Juan Barber">
+      <button onClick={() => navigate('/reservar')} className="ticker block w-full py-2 text-left" aria-label="Reservar cita">
         <span className="ticker-track font-poster text-[19px] leading-none">
           {[0, 1].map((k) => (
             <span key={k} aria-hidden={k === 1}>
-              {['Rifa Juan Barber', '1 boleto 10€', 'Solo 100 boletos, del 00 al 99', '6 premios', 'Sorteo en directo por TikTok', 'Cuida tu estilo, juega y gana'].map((t) => (
+              {['Reserva online en 30 segundos', 'Sin llamadas, sin colas', 'Taper, fade, barba y cejas', 'Barbería en Arganda del Rey', 'Entras normal, sales de cine'].map((t) => (
                 <span key={t} className="flex items-center gap-[18px]">
-                  {t} <Crown className="h-4 w-4" />
+                  {t} <Scissors className="h-4 w-4" />
                 </span>
               ))}
             </span>
@@ -370,23 +368,6 @@ export default function Home() {
           {services.loading ? <Spinner /> : <div className="mt-5 overflow-hidden rounded-[20px] bg-ink-800">{services.data?.slice(0, 3).map((sv, i) => <ServiceRow key={sv.id} sv={sv} first={!i} />)}</div>}
         </section>
 
-        <section className="pt-14">
-          <Link to="/rifa" className="pressable relative block overflow-hidden rounded-[28px] border border-gold/40 bg-gradient-to-br from-[#241a06] to-ink-800 p-5">
-            <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-gold/30 blur-[70px]" />
-            <p className="relative flex items-center gap-2 text-sm font-semibold text-gold-300">
-              <Crown className="h-4 w-4" /> Rifa Juan Barber
-            </p>
-            <p className="font-poster relative mt-1 text-[46px] leading-[0.9]">
-              6 premios.
-              <span className="block text-gold-grad">10€ el boleto.</span>
-            </p>
-            <p className="relative mt-2 text-zinc-300">Solo 100 boletos y sorteo en directo por TikTok.</p>
-            <span className="relative mt-4 inline-flex items-center gap-1.5 font-semibold text-gold-300">
-              Ver premios <ArrowRight className="h-4 w-4" />
-            </span>
-          </Link>
-        </section>
-
         {reviews.data && reviews.data.total > 0 && (
           <section id="opiniones" className="scroll-mt-20 pt-14">
             <div className="flex items-end justify-between">
@@ -512,58 +493,6 @@ export function ServicesPage() {
         </div>
       )}
       <BookCta className="mt-6" />
-    </main>
-  )
-}
-
-export function RafflePage() {
-  const { wa } = useSite()
-  return (
-    <main className="mx-auto max-w-5xl px-5 pb-16">
-        <section id="rifa" className="pt-6">
-          <div className="relative overflow-hidden rounded-[28px] border border-gold/40 bg-gradient-to-b from-[#1b1508] to-ink-800 p-5">
-            <div className="pointer-events-none absolute -top-20 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-gold/25 blur-[80px]" />
-            <p className="relative flex items-center gap-2 text-sm font-semibold text-gold-300">
-              <Crown className="h-4 w-4" /> Participa y gana
-            </p>
-            <h2 className="font-poster relative mt-1 text-[84px] leading-[0.85] text-gold-grad">Rifa</h2>
-            <p className="font-poster relative text-[30px] leading-none text-white">Cuida tu estilo, juega y gana</p>
-
-            <div className="relative mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-black/50 p-4">
-                <Ticket className="h-6 w-6 text-gold" />
-                <p className="font-poster mt-2 text-[44px] leading-none text-gold-300">10€</p>
-                <p className="text-sm text-zinc-400">cada boleto</p>
-              </div>
-              <div className="rounded-2xl bg-black/50 p-4">
-                <Hash className="h-6 w-6 text-gold" />
-                <p className="font-poster mt-2 text-[44px] leading-none text-white">00–99</p>
-                <p className="text-sm text-zinc-400">solo 100 boletos</p>
-              </div>
-            </div>
-
-            <ol className="relative mt-4 overflow-hidden rounded-2xl bg-black/50">
-              {PRIZES.map((p, i) => (
-                <li key={p} className={`flex items-center gap-3.5 px-4 py-3 ${i ? 'border-t border-white/[0.07]' : ''}`}>
-                  <span className={`font-poster flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[22px] ${i < 3 ? 'bg-gradient-to-b from-gold-300 to-gold-600 text-black' : 'bg-ink-700 text-gold-300'}`}>{i + 1}º</span>
-                  <span className="text-[16px] font-semibold text-white">{p}</span>
-                </li>
-              ))}
-            </ol>
-
-            <p className="relative mt-4 flex items-start gap-2.5 text-[15px] text-zinc-300">
-              <Radio className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-              El sorteo se hace en directo por TikTok: los boletos se sacan delante de todos.
-            </p>
-            {wa && (
-              <a href={waLink(wa, 'Hola Juan, quiero un boleto para la rifa. Mi número: ')} target="_blank" rel="noreferrer" className="btn-primary relative mt-4 w-full py-4 text-[17px]">
-                <Ticket className="h-5 w-5" /> Pedir mi boleto
-              </a>
-            )}
-            <p className="relative mt-3 text-center text-sm text-zinc-500">Dime por WhatsApp el número que quieres y te digo si está libre. ¡Suerte a todos!</p>
-          </div>
-        </section>
-      <InstagramCard className="mt-4" />
     </main>
   )
 }
