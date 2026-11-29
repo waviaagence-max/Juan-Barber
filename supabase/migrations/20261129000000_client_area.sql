@@ -93,3 +93,10 @@ begin
 end $$;
 revoke all on function public.create_booking_v2(uuid, timestamptz, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function public.create_booking_v2(uuid, timestamptz, text, text, text, uuid) to service_role;
+
+revoke all on function public.get_my_bookings() from public, anon;
+revoke all on function public.cancel_my_booking(uuid) from public, anon;
+revoke all on function public.rate_booking(uuid, int, text) from public, anon;
+grant execute on function public.get_my_bookings() to authenticated;
+grant execute on function public.cancel_my_booking(uuid) to authenticated;
+grant execute on function public.rate_booking(uuid, int, text) to authenticated;
