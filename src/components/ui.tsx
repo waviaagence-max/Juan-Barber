@@ -369,7 +369,7 @@ export function CountUp({ text, ms = 900 }: { text: string; ms?: number }) {
   return <span className="tabular-nums">{text.slice(0, m.index) + num + text.slice(m.index! + m[0].length)}</span>
 }
 
-export const INSTAGRAM = 'steven_peluquero'
+export const INSTAGRAM = 'juan_peluquero'
 export const igUrl = (_h?: string | null) => `https://www.instagram.com/${INSTAGRAM}/`
 
 export function InstagramCard({ handle, className = '' }: { handle?: string | null; className?: string }) {
