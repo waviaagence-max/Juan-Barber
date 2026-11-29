@@ -8,6 +8,7 @@ import { ErrorBox, Spinner, WhatsAppIcon } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
 import { STATUS_LABEL, addDays, dayKey, dayRangeUtc, euros, fmtTime, todayKey } from '../../lib/format'
 import { markReminderSent, reminderLink } from '../../lib/reminders'
+import { finishBooking } from '../../lib/payments'
 import type { Booking, BookingStatus } from '../../lib/types'
 
 const PILL: Record<BookingStatus, string> = {
@@ -85,7 +86,7 @@ export default function Dashboard() {
       bookings: valid.length,
       clients: new Set(valid.map((b) => b.customer_phone)).size,
       attendance: done + noShow ? Math.round((done / (done + noShow)) * 100) : 0,
-      revenue: list.filter((b) => b.status === 'completed' || b.status === 'confirmed').reduce((s, b) => s + b.price_cents, 0)
+      revenue: list.reduce((s, b) => s + (b.paid_at ? (b.paid_cents ?? 0) + (b.tip_cents ?? 0) : 0), 0)
     }
   }
   const cur = stats(data.cur)
@@ -97,7 +98,7 @@ export default function Dashboard() {
     data.avg != null
       ? { icon: Star, value: data.avg.toFixed(1), label: `Valoración media (${data.nReviews})`, trend: <span className="text-xs text-zinc-500">★</span> }
       : { icon: UserCheck, value: cur.attendance ? `${cur.attendance}%` : '—', label: 'Asistencia', trend: <Trend cur={cur.attendance} prev={prev.attendance} suffix=" pts" /> },
-    { icon: Euro, value: euros(cur.revenue), label: 'Ingresos', trend: <Trend cur={cur.revenue} prev={prev.revenue} /> }
+    { icon: Euro, value: euros(cur.revenue), label: 'Cobrado', trend: <Trend cur={cur.revenue} prev={prev.revenue} />, to: '/admin/cobros' }
   ]
 
   const whenLabel = (b: Booking) => {
@@ -124,7 +125,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (
-          <div key={k.label} className="card p-4">
+          <div key={k.label} className="card p-4" onClick={() => 'to' in k && k.to && navigate(k.to as string)}>
             <div className="flex items-start justify-between">
               <k.icon className="h-6 w-6 text-accent" strokeWidth={1.8} />
               {k.trend}
@@ -153,7 +154,13 @@ export default function Dashboard() {
                   {whenLabel(b)} · {b.service_name}
                 </span>
               </button>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${PILL[b.status]}`}>{STATUS_LABEL[b.status]}</span>
+              {new Date(b.starts_at) <= new Date() ? (
+                <button onClick={() => finishBooking(b).then(reload)} className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
+                  <Check className="h-3.5 w-3.5" /> Terminado
+                </button>
+              ) : (
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${PILL[b.status]}`}>{STATUS_LABEL[b.status]}</span>
+              )}
               <button onClick={() => setMenu(menu === b.id ? null : b.id)} className="-mr-2 rounded-lg p-1.5 text-zinc-400 hover:bg-white/5" aria-label="Acciones">
                 <MoreVertical className="h-5 w-5" />
               </button>
@@ -176,6 +183,9 @@ export default function Dashboard() {
                   >
                     <WhatsAppIcon className="h-4 w-4 text-emerald-400" /> Enviar recordatorio
                   </a>
+                  <button onClick={() => { setMenu(null); finishBooking(b).then(reload) }} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
+                    <Euro className="h-4 w-4 text-emerald-400" /> Terminado y cobrado ({euros(b.price_cents)})
+                  </button>
                   <button onClick={() => navigate(`/admin/citas/${b.id}`)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
                     <MessageCircle className="h-4 w-4 text-zinc-400" /> Ver detalle
                   </button>

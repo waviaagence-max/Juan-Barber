@@ -81,6 +81,10 @@ export interface Booking {
   source: string
   created_at: string
   reminder_sent_at: string | null
+  paid_at: string | null
+  paid_cents: number | null
+  tip_cents: number
+  payment_method: 'efectivo' | 'tarjeta' | 'bizum' | null
 }
 
 export interface Customer {

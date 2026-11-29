@@ -6,6 +6,7 @@ import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { ErrorBox, MonthCalendar, Sheet, Spinner, StatusBadge, SuccessBox, WhatsAppIcon } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
 import { markReminderSent, reminderLink } from '../../lib/reminders'
+import { METHOD_LABEL, finishBooking, undoPayment, type PayMethod } from '../../lib/payments'
 import { dayKey, euros, fmtLongDate, fmtTime, todayKey, waLink, zonedToUtc } from '../../lib/format'
 import type { Booking, BookingStatus, Service } from '../../lib/types'
 
@@ -125,17 +126,14 @@ export default function BookingDetail() {
           {review.data.comment && <p className="mt-1 text-sm text-zinc-300">“{review.data.comment}”</p>}
         </div>
       )}
+      <FinishPanel b={b} tz={tz} onDone={reload} />
+
       {msg && <div className="mt-3">{msg.ok ? <SuccessBox>{msg.text}</SuccessBox> : <ErrorBox>{msg.text}</ErrorBox>}</div>}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         {b.status === 'pending' && (
           <button className="btn col-span-2 bg-emerald-500 text-ink" disabled={!!busy} onClick={() => setStatus('confirmed')}>
             {busy === 'confirmed' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-5 w-5" />} Confirmar cita
-          </button>
-        )}
-        {(active || b.status === 'no_show') && (
-          <button className="btn-ghost" disabled={!!busy} onClick={() => setStatus('completed')}>
-            <CheckCheck className="h-5 w-5 text-sky-300" /> Completada
           </button>
         )}
         {(active || b.status === 'completed') && (past || b.status === 'completed') && (
@@ -272,5 +270,66 @@ function RescheduleSheet({
         {saving && <Loader2 className="h-4 w-4 animate-spin" />} Guardar cambios
       </button>
     </Sheet>
+  )
+}
+
+function FinishPanel({ b, tz, onDone }: { b: Booking; tz: string; onDone: () => void }) {
+  const [method, setMethod] = useState<PayMethod>('efectivo')
+  const [tip, setTip] = useState('')
+  const [showTip, setShowTip] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setErr(null)
+    try {
+      await fn()
+      onDone()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (b.paid_at) {
+    return (
+      <div className="mt-3 flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <CheckCheck className="h-7 w-7 shrink-0 text-emerald-400" />
+        <div className="flex-1">
+          <p className="font-semibold text-emerald-300">Terminado y cobrado · {euros((b.paid_cents ?? 0) + b.tip_cents)}</p>
+          <p className="text-sm text-emerald-200/70">
+            {METHOD_LABEL[(b.payment_method ?? 'efectivo') as PayMethod]}
+            {b.tip_cents ? ` · propina ${euros(b.tip_cents)}` : ''} · {fmtTime(b.paid_at, tz)}
+          </p>
+        </div>
+        <button className="rounded-lg px-2 py-1 text-xs text-zinc-300 underline" disabled={busy} onClick={() => run(() => undoPayment(b.id))}>
+          Deshacer
+        </button>
+      </div>
+    )
+  }
+  if (b.status === 'cancelled') return null
+  const tipCents = Math.round(parseFloat((tip || '0').replace(',', '.')) * 100) || 0
+  return (
+    <div className="mt-3 rounded-2xl border border-white/[0.06] bg-ink-800 p-3">
+      <div className="mb-3 grid grid-cols-3 gap-2">
+        {(['efectivo', 'tarjeta', 'bizum'] as PayMethod[]).map((m) => (
+          <button key={m} onClick={() => setMethod(m)} className={`chip py-2 text-sm ${method === m ? 'chip-active' : ''}`}>
+            {METHOD_LABEL[m]}
+          </button>
+        ))}
+      </div>
+      {showTip ? (
+        <input className="input mb-3" inputMode="decimal" placeholder="Propina en € (opcional)" value={tip} onChange={(e) => setTip(e.target.value)} />
+      ) : (
+        <button onClick={() => setShowTip(true)} className="mb-3 text-sm text-accent">
+          + Añadir propina
+        </button>
+      )}
+      <button disabled={busy} onClick={() => run(() => finishBooking(b, method, tipCents))} className="btn w-full bg-emerald-600 py-4 text-lg text-white hover:bg-emerald-500">
+        <CheckCheck className="h-6 w-6" /> Terminado · {euros(b.price_cents + tipCents)}
+      </button>
+      {err && <p className="mt-2 text-sm text-red-300">{err}</p>}
+    </div>
   )
 }

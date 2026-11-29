@@ -100,3 +100,10 @@ revoke all on function public.rate_booking(uuid, int, text) from public, anon;
 grant execute on function public.get_my_bookings() to authenticated;
 grant execute on function public.cancel_my_booking(uuid) to authenticated;
 grant execute on function public.rate_booking(uuid, int, text) to authenticated;
+
+-- Cobros
+alter table public.bookings add column if not exists paid_at timestamptz;
+alter table public.bookings add column if not exists paid_cents int check (paid_cents is null or paid_cents >= 0);
+alter table public.bookings add column if not exists tip_cents int not null default 0 check (tip_cents >= 0);
+alter table public.bookings add column if not exists payment_method text check (payment_method is null or payment_method in ('efectivo','tarjeta','bizum'));
+create index if not exists bookings_paid_idx on public.bookings (paid_at) where paid_at is not null;

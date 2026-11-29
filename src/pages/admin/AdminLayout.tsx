@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Clock, Globe, Home, LogOut, Menu, Scissors, Settings, Smartphone, Star, Users, X } from 'lucide-react'
+import { CalendarDays, Clock, Euro, Globe, Home, LogOut, Menu, Scissors, Settings, Smartphone, Star, Users, X } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { Logo } from '../../components/ui'
 
 const tabs = [
   { to: '/admin', label: 'Inicio', icon: Home, end: true },
   { to: '/admin/calendario', label: 'Reservas', icon: CalendarDays, end: false },
+  { to: '/admin/cobros', label: 'Cobros', icon: Euro, end: false },
   { to: '/admin/clientes', label: 'Clientes', icon: Users, end: false },
-  { to: '/admin/servicios', label: 'Servicios', icon: Scissors, end: false },
   { to: '/admin/mas', label: 'Ajustes', icon: Settings, end: false }
 ]
 
 const drawerLinks = [
   ...tabs.slice(0, 4),
+  { to: '/admin/servicios', label: 'Servicios', icon: Scissors, end: false },
   { to: '/admin/horarios', label: 'Horarios y disponibilidad', icon: Clock, end: false },
   { to: '/admin/opiniones', label: 'Opiniones', icon: Star, end: false },
   { to: '/admin/mas', label: 'Ajustes', icon: Settings, end: false },

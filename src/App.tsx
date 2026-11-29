@@ -18,6 +18,7 @@ import Services from './pages/admin/Services'
 import Schedule from './pages/admin/Schedule'
 import More from './pages/admin/More'
 import Reviews from './pages/admin/Reviews'
+import Payments from './pages/admin/Payments'
 import { Spinner } from './components/ui'
 import { ClientAccount, ClientAuth, ClientBookings, ClientHome, ClientLayout, ClientMore, NewPassword } from './pages/client/Client'
 
@@ -109,6 +110,7 @@ export default function App() {
         <Route path="horarios" element={<Schedule />} />
         <Route path="mas" element={<More />} />
         <Route path="opiniones" element={<Reviews />} />
+        <Route path="cobros" element={<Payments />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
