@@ -185,7 +185,7 @@ function BusinessForm({ settings, onSaved }: { settings: Settings; onSaved: () =
     setSaving(true)
     const clean = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === 'string' ? v.trim() || null : v]))
     clean.name = clean.name || 'Juan Barber'
-    clean.tagline = clean.tagline || 'Tu barbería de confianza'
+    clean.tagline = clean.tagline || 'Tu barbero de confianza'
     clean.subtitle = clean.subtitle || ''
     const { error } = await supabase.from('business_settings').update(clean).eq('id', settings.id)
     setSaving(false)
@@ -199,7 +199,7 @@ function BusinessForm({ settings, onSaved }: { settings: Settings; onSaved: () =
         <ImageInput value={f.hero_image_url} onChange={(url) => setF({ ...f, hero_image_url: url })} folder="hero" />
       </div>
       {field('name', 'Nombre')}
-      {field('tagline', 'Frase principal', { placeholder: 'Tu barbería de confianza' })}
+      {field('tagline', 'Frase principal', { placeholder: 'Tu barbero de confianza' })}
       {field('subtitle', 'Subtítulo')}
       {field('phone', 'Teléfono', { type: 'tel' })}
       {field('whatsapp', 'WhatsApp (con prefijo, ej. 34600000000)', { type: 'tel' })}

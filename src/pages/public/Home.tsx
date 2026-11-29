@@ -10,13 +10,13 @@ import Logo3D from '../../components/Logo3D'
 import { DEFAULT_TZ, WEEKDAY_NAMES, addDays, euros, fmtTime, hhmm, todayKey, waLink, weekdayOf } from '../../lib/format'
 import type { BusinessBreak, BusinessHour, GalleryImage, PublicSettings, Service } from '../../lib/types'
 
-const FAQ: [string, string][] = [["¿Cómo reservo cita en Juan Barber?", "Desde la web: eliges el servicio, el día y la hora, y recibes la confirmación al momento. No hace falta registrarse ni llamar."], ["¿Cuánto cuesta un corte de pelo en Juan Barber?", "El corte de pelo cuesta 15€, el taper 16€, el fade 18€ y el arreglo de barba 10€. Corte + barba son 20€ y el corte de niño 12€."], ["¿Dónde está Juan Barber?", "Juan Barber es una barbería de Arganda del Rey, en la Comunidad de Madrid."], ["¿Puedo cancelar o cambiar mi cita?", "Sí. Con tu cuenta de cliente puedes ver tus citas y cancelarlas hasta 2 horas antes sin llamar."]]
+const FAQ: [string, string][] = [["¿Cómo reservo cita en Juan Barber?", "Desde la web: eliges el servicio, el día y la hora, y recibes la confirmación al momento. No hace falta registrarse ni llamar."], ["¿Cuánto cuesta un corte de pelo en Juan Barber?", "El corte de pelo cuesta 15€, el taper 16€, el fade 18€ y el arreglo de barba 10€. Corte + barba son 20€ y el corte de niño 12€."], ["¿Dónde está Juan Barber?", "Juan Barber es un barbero de Arganda del Rey, en la Comunidad de Madrid."], ["¿Puedo cancelar o cambiar mi cita?", "Sí. Con tu cuenta de cliente puedes ver tus citas y cancelarlas hasta 2 horas antes sin llamar."]]
 const TITLES: Record<string, string> = {
-  '/': 'Juan Barber | Barbería y peluquería de caballeros en Arganda del Rey',
-  '/servicios': 'Servicios y precios | Juan Barber, barbería en Arganda del Rey',
-  '/galeria': 'Galería de cortes | Juan Barber, barbería en Arganda del Rey',
-  '/horarios': 'Horarios | Juan Barber, barbería en Arganda del Rey',
-  '/contacto': 'Contacto | Juan Barber, barbería en Arganda del Rey'
+  '/': 'Juan Barber | Barbero y peluquero de caballeros en Arganda del Rey',
+  '/servicios': 'Servicios y precios | Juan Barber, barbero en Arganda del Rey',
+  '/galeria': 'Galería de cortes | Juan Barber, barbero en Arganda del Rey',
+  '/horarios': 'Horarios | Juan Barber, barbero en Arganda del Rey',
+  '/contacto': 'Contacto | Juan Barber, barbero en Arganda del Rey'
 }
 const CATS = ['Todos', 'Cortes', 'Fade', 'Barba', 'Combos', 'Niños'] as const
 type Cat = (typeof CATS)[number]
@@ -133,7 +133,7 @@ export function PublicLayout() {
         <span className="ticker-track font-poster text-[19px] leading-none">
           {[0, 1].map((k) => (
             <span key={k} aria-hidden={k === 1}>
-              {['Reserva online en 30 segundos', 'Sin llamadas, sin colas', 'Taper, fade, barba y cejas', 'Barbería en Arganda del Rey', 'Entras normal, sales de cine'].map((t) => (
+              {['Reserva online en 30 segundos', 'Sin llamadas, sin colas', 'Taper, fade, barba y cejas', 'Barbero en Arganda del Rey', 'Entras normal, sales de cine'].map((t) => (
                 <span key={t} className="flex items-center gap-[18px]">
                   {t} <Scissors className="h-4 w-4" />
                 </span>
@@ -151,7 +151,7 @@ export function PublicLayout() {
       <footer className="border-t border-white/[0.06] py-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-5 text-center md:flex-row md:justify-between">
           <Logo size="sm" />
-          <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber · Barbería y peluquería de caballeros en Arganda del Rey (Madrid)</p>
+          <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber · Barbero y peluquero de caballeros en Arganda del Rey (Madrid)</p>
           <a href={igUrl(s?.instagram)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold text-zinc-300">
             <Instagram className="h-4 w-4" /> Sígueme en Instagram
           </a>
@@ -252,7 +252,7 @@ export default function Home() {
   return (
     <>
       <section ref={heroRef} className="relative flex flex-col items-center overflow-hidden px-5 pb-10 pt-8 text-center">
-        <img src={`${BASE}images/corte-diseno.jpg`} alt="Corte con diseño hecho en Juan Barber, barbería de Arganda del Rey" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]" style={{ opacity: 'calc(0.55 + var(--hp, 0) * 0.45)', transform: 'scale(calc(1.08 - var(--hp, 0) * 0.08))' }} />
+        <img src={`${BASE}images/corte-diseno.jpg`} alt="Corte con diseño hecho en Juan Barber, barbero de Arganda del Rey" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]" style={{ opacity: 'calc(0.55 + var(--hp, 0) * 0.45)', transform: 'scale(calc(1.08 - var(--hp, 0) * 0.08))' }} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black" style={{ opacity: 'calc(1 - var(--hp, 0) * 0.75)' }} />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black to-transparent" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(227,176,69,0.38),transparent_60%)] mix-blend-screen" />
@@ -266,7 +266,7 @@ export default function Home() {
           ))}
         </h1>
         <p className="relative mt-4 flex items-center gap-1.5 text-sm font-semibold text-gold-300">
-          <MapPin className="h-4 w-4" /> Barbería en Arganda del Rey
+          <MapPin className="h-4 w-4" /> Barbero en Arganda del Rey
         </p>
         <p className="relative mt-2 max-w-sm text-[17px] text-zinc-400">{s?.subtitle || 'Reserva en 30 segundos. Sin llamadas, sin colas.'}</p>
         <Link to="/reservar" className="btn-primary relative mt-7 w-full py-4 text-[17px] sm:w-auto sm:px-10">
@@ -433,9 +433,9 @@ export default function Home() {
         </section>
 
         <section className="pt-14">
-          <h2 className="section-title">Tu barbería en Arganda del Rey</h2>
+          <h2 className="section-title">Tu barbero en Arganda del Rey</h2>
           <p className="mt-3 max-w-2xl text-zinc-400">
-            Juan Barber es una barbería y peluquería de caballeros en Arganda del Rey (Madrid). Corte de pelo clásico, taper, fade y degradados, arreglo de barba, cejas y corte de niño, con cita online para que no esperes.
+            Juan Barber es barbero y peluquero de caballeros en Arganda del Rey (Madrid). Corte de pelo clásico, taper, fade y degradados, arreglo de barba, cejas y corte de niño, con cita online para que no esperes.
           </p>
           <div className="mt-5 overflow-hidden rounded-[20px] bg-ink-800">
             {FAQ.map(([q, a], i) => (

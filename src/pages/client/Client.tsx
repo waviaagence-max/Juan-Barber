@@ -610,7 +610,7 @@ export function ClientAccount() {
           {[
             ['¿Cómo cancelo una cita?', 'En Reservas, abre la cita y pulsa «Cancelar cita». Se puede hasta 2 horas antes.'],
             ['¿Puedo cambiar la hora?', 'Cancela la cita y reserva otra hora, o escríbenos por WhatsApp y te la cambiamos.'],
-            ['¿Cómo pago?', 'Se paga en la barbería al terminar el servicio.'],
+            ['¿Cómo pago?', 'Se paga al terminar el servicio.'],
             ['¿Llego tarde?', 'Avísanos por WhatsApp. Si pasan más de 10 minutos puede que tengamos que reorganizar la cita.']
           ].map(([q, a]) => (
             <div key={q} className="rounded-xl bg-white/[0.04] p-3">
