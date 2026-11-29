@@ -1,3 +1,4 @@
+import { Snow } from './components/Xmas'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { isConfigured } from './lib/supabase'
@@ -79,6 +80,8 @@ export default function App() {
   if (!isConfigured) return <NotConfigured />
 
   return (
+    <>
+    <Snow />
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
@@ -121,5 +124,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }

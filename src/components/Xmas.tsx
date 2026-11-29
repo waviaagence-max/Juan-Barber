@@ -76,3 +76,29 @@ export function Snow() {
   }, [])
   return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-[35] h-full w-full" aria-hidden />
 }
+
+const LOGO_URL = `${import.meta.env.BASE_URL}images/logo-juan-barber.webp`
+
+export function Frost() {
+  const mask = { WebkitMaskImage: `url(${LOGO_URL})`, maskImage: `url(${LOGO_URL})` }
+  return (
+    <>
+      <span className="frost frost-tint" style={mask} aria-hidden />
+      <span className="frost frost-snow" style={mask} aria-hidden />
+      <svg viewBox="0 0 300 40" className="icicles" preserveAspectRatio="none" aria-hidden>
+        <defs>
+          <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="0.22" stopColor="#ffffff" />
+            <stop offset="0.55" stopColor="#bfe6ff" />
+            <stop offset="1" stopColor="#7cc4f5" stopOpacity="0.75" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0 4 Q10 0 18 4 L14 22 L10 5 Q24 2 34 5 L30 34 L25 6 Q40 2 52 5 L49 18 L45 6 Q62 2 76 5 L72 38 L66 6 Q84 2 96 5 L93 24 L89 6 Q104 2 118 5 L115 30 L110 6 Q128 2 140 5 L137 16 L133 6 Q150 2 164 5 L160 36 L155 6 Q172 2 186 5 L183 22 L179 6 Q196 2 208 5 L205 28 L200 6 Q218 2 230 5 L227 17 L223 6 Q240 2 254 5 L250 32 L245 6 Q262 2 276 5 L273 20 L269 6 Q286 2 300 4 L300 0 L0 0 Z"
+          fill="url(#ice)"
+        />
+      </svg>
+    </>
+  )
+}
