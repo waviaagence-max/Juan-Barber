@@ -32,7 +32,7 @@ import { cancelMyBooking, getMyBookings, getMyProfile, icsFor, rateBooking, save
 import type { BookingStatus } from '../../lib/types'
 
 const base = import.meta.env.BASE_URL
-const HERO = `${base}images/hero-bn.jpg`
+const HERO = `${base}images/hero-calle.jpg`
 
 const PILL: Record<BookingStatus, [string, string]> = {
   pending: ['Pendiente', 'bg-sky-100 text-sky-700'],
@@ -218,7 +218,7 @@ export function ClientHome() {
   return (
     <div>
       <section className="relative h-[360px] overflow-hidden">
-        <img src={HERO} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_30%]" />
+        <img src={HERO} alt="" className="absolute inset-0 h-full w-full object-cover object-[60%_38%] grayscale" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0E0E10] via-[#0E0E10]/60 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0E0E10] via-transparent to-black/30" />
         <div className="pt-safe relative flex h-full flex-col justify-between px-5 pb-6">
@@ -574,8 +574,8 @@ export function ClientAccount() {
         }
       />
       <div className="space-y-3 px-4">
-        <div className="flex justify-center py-4">
-          <img src={`${base}images/logo-juan-barber-bn.webp`} alt="Juan Barber" className="h-40 w-auto object-contain" />
+        <div className="flex justify-center rounded-2xl bg-gradient-to-b from-[#F1F0ED] to-[#D9D7D2] px-6 py-6">
+          <img src={`${base}images/barber-silueta.png`} alt="Barber" className="h-32 w-auto object-contain" />
         </div>
         <button onClick={() => setPanel('edit')} className={`${lightCard} flex w-full items-center gap-4 p-4 text-left`}>
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-ink text-xl font-bold text-accent">{initials}</span>
@@ -789,7 +789,7 @@ export function ClientAuth() {
 
   return (
     <div className="pt-safe pb-safe relative min-h-screen overflow-hidden bg-[#0E0E10]">
-      <img src={HERO} alt="" className="absolute inset-x-0 top-0 h-[420px] w-full object-cover object-[70%_30%] opacity-70" />
+      <img src={HERO} alt="" className="absolute inset-x-0 top-0 h-[420px] w-full object-cover object-[60%_38%] opacity-60 grayscale" />
       <div className="absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-black/40 via-[#0E0E10]/70 to-[#0E0E10]" />
       <div className="relative mx-auto max-w-sm px-6 pt-8">
         <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-300">
