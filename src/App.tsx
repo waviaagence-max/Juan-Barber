@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { isConfigured } from './lib/supabase'
 import { isStandalone, refreshSubscription } from './lib/push'
 import { useAuth } from './hooks/useAuth'
-import Home from './pages/public/Home'
+import Home, { ContactPage, GalleryPage, HoursPage, PublicLayout, RafflePage, ServicesPage } from './pages/public/Home'
 import Booking from './pages/public/Booking'
 import BookingSuccess from './pages/public/BookingSuccess'
 import InstallGuide from './pages/public/InstallGuide'
@@ -80,7 +80,14 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/servicios" element={<ServicesPage />} />
+        <Route path="/rifa" element={<RafflePage />} />
+        <Route path="/galeria" element={<GalleryPage />} />
+        <Route path="/horarios" element={<HoursPage />} />
+        <Route path="/contacto" element={<ContactPage />} />
+      </Route>
       <Route path="/reservar" element={<Booking />} />
       <Route path="/reserva-confirmada" element={<BookingSuccess />} />
       <Route path="/instalar" element={<InstallGuide />} />
