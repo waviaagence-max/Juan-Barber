@@ -32,7 +32,7 @@ import { cancelMyBooking, getMyBookings, getMyProfile, icsFor, rateBooking, save
 import type { BookingStatus } from '../../lib/types'
 
 const base = import.meta.env.BASE_URL
-const HERO = `${base}images/hero-calle.jpg`
+const HERO = `${base}images/corte-diseno.jpg`
 
 const PILL: Record<BookingStatus, [string, string]> = {
   pending: ['Pendiente', 'bg-sky-100 text-sky-700'],
@@ -218,7 +218,7 @@ export function ClientHome() {
   return (
     <div>
       <section className="relative h-[360px] overflow-hidden">
-        <img src={HERO} alt="" className="absolute inset-0 h-full w-full object-cover object-[60%_38%] grayscale" />
+        <img src={HERO} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_30%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0E0E10] via-[#0E0E10]/60 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0E0E10] via-transparent to-black/30" />
         <div className="pt-safe relative flex h-full flex-col justify-between px-5 pb-6">
@@ -282,6 +282,15 @@ export function ClientHome() {
             </div>
           )}
         </section>
+
+        <Link to="/reservar" className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
+          <img src={`${base}images/barber-silueta.png`} alt="" className="h-14 w-auto shrink-0 object-contain invert" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-semibold">Reserva otra cita</span>
+            <span className="block text-sm text-zinc-400">Elige servicio, día y hora</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-zinc-500" />
+        </Link>
 
         <section className="rounded-2xl border border-white/[0.06] bg-[#1A1A1D] p-4">
           <div className="mb-3 flex items-center justify-between">
@@ -789,7 +798,7 @@ export function ClientAuth() {
 
   return (
     <div className="pt-safe pb-safe relative min-h-screen overflow-hidden bg-[#0E0E10]">
-      <img src={HERO} alt="" className="absolute inset-x-0 top-0 h-[420px] w-full object-cover object-[60%_38%] opacity-60 grayscale" />
+      <img src={HERO} alt="" className="absolute inset-x-0 top-0 h-[420px] w-full object-cover object-[50%_30%] opacity-50" />
       <div className="absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-black/40 via-[#0E0E10]/70 to-[#0E0E10]" />
       <div className="relative mx-auto max-w-sm px-6 pt-8">
         <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-300">

@@ -6,6 +6,7 @@ import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { ErrorBox, MonthCalendar, Sheet, Spinner, StatusBadge, SuccessBox, WhatsAppIcon } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
 import { markReminderSent, reminderLink } from '../../lib/reminders'
+import { emitBookingsChanged } from '../../lib/events'
 import { METHOD_LABEL, finishBooking, undoPayment, type PayMethod } from '../../lib/payments'
 import { dayKey, euros, fmtLongDate, fmtTime, todayKey, waLink, zonedToUtc } from '../../lib/format'
 import type { Booking, BookingStatus, Service } from '../../lib/types'
@@ -44,6 +45,7 @@ export default function BookingDetail() {
     }
     setMsg({ ok: true, text: 'Cambios guardados' })
     reload()
+    emitBookingsChanged()
     return true
   }
 

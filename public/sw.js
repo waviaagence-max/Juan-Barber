@@ -1,6 +1,6 @@
-const CACHE = 'juan-barber-v1'
+const CACHE = 'juan-barber-v2'
 const SCOPE = self.registration.scope
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png']
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v2.png', './icons/apple-touch-icon-v2.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -62,8 +62,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Juan Barber'
   const options = {
     body: data.body || '',
-    icon: new URL('./icons/icon-192.png', SCOPE).toString(),
-    badge: new URL('./icons/icon-192.png', SCOPE).toString(),
+    icon: new URL('./icons/icon-192-v2.png', SCOPE).toString(),
+    badge: new URL('./icons/icon-192-v2.png', SCOPE).toString(),
     tag: data.tag || undefined,
     data: { path: data.path || '#/admin' },
     timestamp: Date.now()

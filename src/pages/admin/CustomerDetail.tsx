@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { ErrorBox, Sheet, Spinner, StatusBadge, SuccessBox, WhatsAppIcon } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
+import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
 import { euros, fmtShortDate, fmtTime, waLink } from '../../lib/format'
 import type { Booking, CustomerStats } from '../../lib/types'
 
@@ -12,7 +13,8 @@ export default function CustomerDetail() {
   const { id } = useParams()
   const { tz } = useSettings()
   const { data, loading, error, reload } = useAsync(async () => {
-    const [c, b] = await Promise.all([
+    useBookingsRealtime(reload)
+  const [c, b] = await Promise.all([
       supabase.from('customer_stats').select('*').eq('id', id!).single(),
       supabase.from('bookings').select('*').eq('customer_id', id!).order('starts_at', { ascending: false })
     ])
@@ -45,7 +47,7 @@ export default function CustomerDetail() {
   if (loading && !data) return <Spinner />
   if (error || !data) return <ErrorBox>{error ?? 'Cliente no encontrado'}</ErrorBox>
   const { customer: c, bookings } = data
-  const spent = bookings.filter((b) => b.status === 'completed').reduce((s, b) => s + b.price_cents, 0)
+  const spent = bookings.reduce((s, b) => s + (b.paid_at ? (b.paid_cents ?? 0) + (b.tip_cents ?? 0) : b.status === 'completed' ? b.price_cents : 0), 0)
   const noShows = bookings.filter((b) => b.status === 'no_show').length
 
   return (

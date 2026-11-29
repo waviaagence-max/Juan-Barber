@@ -9,6 +9,7 @@ import { PageHeader } from './AdminLayout'
 import { STATUS_LABEL, addDays, dayKey, dayRangeUtc, euros, fmtTime, todayKey } from '../../lib/format'
 import { markReminderSent, reminderLink } from '../../lib/reminders'
 import { finishBooking } from '../../lib/payments'
+import { emitBookingsChanged } from '../../lib/events'
 import type { Booking, BookingStatus } from '../../lib/types'
 
 const PILL: Record<BookingStatus, string> = {
@@ -53,17 +54,20 @@ export default function Dashboard() {
     const cur = dayRangeUtc(addDays(today, -range + 1), addDays(today, 1), tz)
     const prev = dayRangeUtc(addDays(today, -2 * range + 1), addDays(today, -range + 1), tz)
     const tomorrow = dayRangeUtc(addDays(today, 1), addDays(today, 2), tz)
-    const [oo, rv, c, p, up, tm] = await Promise.all([
+    const [oo, rv, c, p, up, tm, pc, pp] = await Promise.all([
       supabase.from('client_profiles').select('user_id').eq('reminders_opt_in', false),
       supabase.from('reviews').select('rating'),
       supabase.from('bookings').select('*').gte('starts_at', cur.from).lt('starts_at', cur.to),
       supabase.from('bookings').select('*').gte('starts_at', prev.from).lt('starts_at', prev.to),
       supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('ends_at', new Date().toISOString()).order('starts_at').limit(6),
-      supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('starts_at', tomorrow.from).lt('starts_at', tomorrow.to).order('starts_at')
+      supabase.from('bookings').select('*').in('status', ['pending', 'confirmed']).gte('starts_at', tomorrow.from).lt('starts_at', tomorrow.to).order('starts_at'),
+      supabase.from('bookings').select('paid_cents, tip_cents').not('paid_at', 'is', null).gte('paid_at', cur.from).lt('paid_at', cur.to),
+      supabase.from('bookings').select('paid_cents, tip_cents').not('paid_at', 'is', null).gte('paid_at', prev.from).lt('paid_at', prev.to)
     ])
+    const sumPaid = (r: typeof pc) => ((unwrap(r) as { paid_cents: number | null; tip_cents: number | null }[]) ?? []).reduce((s, b) => s + (b.paid_cents ?? 0) + (b.tip_cents ?? 0), 0)
     const ratings = ((rv.data as { rating: number }[] | null) ?? []).map((r) => r.rating)
     const optOut = new Set(((oo.data as { user_id: string }[] | null) ?? []).map((x) => x.user_id))
-    return { avg: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null, nReviews: ratings.length, cur: unwrap(c) as Booking[], prev: unwrap(p) as Booking[], upcoming: unwrap(up) as Booking[], tomorrow: (unwrap(tm) as (Booking & { user_id: string | null })[]).filter((b) => !b.user_id || !optOut.has(b.user_id)) }
+    return { revCur: sumPaid(pc), revPrev: sumPaid(pp), avg: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null, nReviews: ratings.length, cur: unwrap(c) as Booking[], prev: unwrap(p) as Booking[], upcoming: unwrap(up) as Booking[], tomorrow: (unwrap(tm) as (Booking & { user_id: string | null })[]).filter((b) => !b.user_id || !optOut.has(b.user_id)) }
   }, [tz, today, range])
 
   useBookingsRealtime(reload)
@@ -71,7 +75,7 @@ export default function Dashboard() {
   const setStatus = async (id: string, status: BookingStatus) => {
     setMenu(null)
     await supabase.from('bookings').update({ status }).eq('id', id)
-    reload()
+    emitBookingsChanged()
   }
 
   if (loading && !data) return <Spinner />
@@ -85,8 +89,7 @@ export default function Dashboard() {
     return {
       bookings: valid.length,
       clients: new Set(valid.map((b) => b.customer_phone)).size,
-      attendance: done + noShow ? Math.round((done / (done + noShow)) * 100) : 0,
-      revenue: list.reduce((s, b) => s + (b.paid_at ? (b.paid_cents ?? 0) + (b.tip_cents ?? 0) : 0), 0)
+      attendance: done + noShow ? Math.round((done / (done + noShow)) * 100) : 0
     }
   }
   const cur = stats(data.cur)
@@ -98,7 +101,7 @@ export default function Dashboard() {
     data.avg != null
       ? { icon: Star, value: data.avg.toFixed(1), label: `Valoración media (${data.nReviews})`, trend: <span className="text-xs text-zinc-500">★</span> }
       : { icon: UserCheck, value: cur.attendance ? `${cur.attendance}%` : '—', label: 'Asistencia', trend: <Trend cur={cur.attendance} prev={prev.attendance} suffix=" pts" /> },
-    { icon: Euro, value: euros(cur.revenue), label: 'Cobrado', trend: <Trend cur={cur.revenue} prev={prev.revenue} />, to: '/admin/cobros' }
+    { icon: Euro, value: euros(data.revCur), label: 'Cobrado', trend: <Trend cur={data.revCur} prev={data.revPrev} />, to: '/admin/cobros' }
   ]
 
   const whenLabel = (b: Booking) => {
@@ -155,7 +158,7 @@ export default function Dashboard() {
                 </span>
               </button>
               {new Date(b.starts_at) <= new Date() ? (
-                <button onClick={() => finishBooking(b).then(reload)} className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
+                <button onClick={() => finishBooking(b).catch((e) => alert(e.message))} className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
                   <Check className="h-3.5 w-3.5" /> Terminado
                 </button>
               ) : (
@@ -183,7 +186,7 @@ export default function Dashboard() {
                   >
                     <WhatsAppIcon className="h-4 w-4 text-emerald-400" /> Enviar recordatorio
                   </a>
-                  <button onClick={() => { setMenu(null); finishBooking(b).then(reload) }} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
+                  <button onClick={() => { setMenu(null); finishBooking(b).catch((e) => alert(e.message)) }} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
                     <Euro className="h-4 w-4 text-emerald-400" /> Terminado y cobrado ({euros(b.price_cents)})
                   </button>
                   <button onClick={() => navigate(`/admin/citas/${b.id}`)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">

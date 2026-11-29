@@ -140,8 +140,12 @@ export default function Home() {
         </div>
       )}
 
-      <main className="mx-auto max-w-5xl px-5">
-        <section className="pb-10 pt-14 sm:pt-20">
+      <section className="relative overflow-hidden">
+        <img src={`${import.meta.env.BASE_URL}images/corte-diseno.jpg`} alt="Corte con diseño de Juan Barber" className="absolute inset-0 h-full w-full object-cover object-[60%_35%] md:object-[50%_30%]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/75 to-ink/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/40" />
+      <div className="relative mx-auto max-w-5xl px-5">
+        <section className="pb-16 pt-24 sm:pb-24 sm:pt-32">
           <h1 className="max-w-2xl text-[2.6rem] font-extrabold uppercase leading-[1.05] tracking-tight text-white sm:text-6xl">{s?.tagline || 'Tu barbería de confianza'}</h1>
           <p className="mt-4 max-w-md text-lg text-zinc-300">{s?.subtitle || 'Cortes modernos, con el mejor acabado.'}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -155,7 +159,10 @@ export default function Home() {
             )}
           </div>
         </section>
+      </div>
+      </section>
 
+      <main className="mx-auto max-w-5xl px-5">
         <section className="card grid grid-cols-4 gap-1 px-2 py-5">
           {[
             { icon: <Scissors className="h-7 w-7" strokeWidth={1.6} />, t: 'Cortes clásicos y modernos' },
@@ -310,6 +317,16 @@ export default function Home() {
             </div>
           </section>
         )}
+
+        <section className="pt-16">
+          <div className="flex flex-col items-center gap-5 rounded-3xl border border-white/[0.06] bg-ink-800 px-6 py-10 text-center">
+            <img src={`${import.meta.env.BASE_URL}images/barber-silueta.png`} alt="Barber" loading="lazy" className="h-28 w-auto object-contain invert sm:h-36" />
+            <p className="max-w-sm text-zinc-300">Cada corte, con calma y al detalle. Reserva tu hora y olvídate de esperar.</p>
+            <button onClick={() => scrollTo('#reservar')} className="btn-primary px-6 py-3">
+              Reservar cita <ArrowRight className="h-5 w-5" />
+            </button>
+          </div>
+        </section>
 
         <section className="grid gap-8 pb-16 pt-16 md:grid-cols-2">
           <div id="horarios" className="scroll-mt-20">
