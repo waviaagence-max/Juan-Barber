@@ -215,8 +215,10 @@ export default function Home() {
 
   return (
     <>
-      <section className="relative mx-auto flex max-w-5xl flex-col items-center overflow-hidden px-5 pb-6 pt-8 text-center">
-        <div className="pointer-events-none absolute left-1/2 top-4 h-80 w-80 -translate-x-1/2 rounded-full bg-accent/20 blur-[110px]" />
+      <section className="relative flex flex-col items-center overflow-hidden px-5 pb-10 pt-8 text-center">
+        <img src={`${BASE}images/corte-diseno.jpg`} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%] opacity-60" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(227,176,69,0.38),transparent_60%)] mix-blend-screen" />
         <Logo3D className="relative w-[min(78vw,380px)]" />
         <div className="gold-rule relative mt-7" />
         <h1 className="font-poster relative mt-4 text-[clamp(64px,19vw,150px)] leading-[0.86]">
