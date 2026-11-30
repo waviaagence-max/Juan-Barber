@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { CalendarDays, Check, CheckCheck, Clock, Euro, Loader2, MessageSquare, Phone, Scissors, User, UserX, X } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CalendarDays, Check, CheckCheck, Clock, Euro, Loader2, MessageSquare, Phone, Scissors, Trash2, User, UserX, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { ErrorBox, MonthCalendar, Sheet, Spinner, StatusBadge, SuccessBox, WhatsAppIcon } from '../../components/ui'
@@ -29,6 +29,22 @@ export default function BookingDetail() {
   const [busy, setBusy] = useState<string | null>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const navigate = useNavigate()
+
+  const remove = async () => {
+    setBusy('delete')
+    setMsg(null)
+    const { error, count } = await supabase.from('bookings').delete({ count: 'exact' }).eq('id', id!)
+    setBusy(null)
+    if (error || !count) {
+      setMsg({ ok: false, text: error?.message ?? 'No se ha podido borrar la cita.' })
+      setConfirmDelete(false)
+      return
+    }
+    emitBookingsChanged()
+    navigate(-1)
+  }
 
   useEffect(() => {
     if (b) setNotes(b.private_notes ?? '')
@@ -173,6 +189,25 @@ export default function BookingDetail() {
         <button className="btn-primary mt-3 w-full" disabled={busy === 'notes' || notes === (b.private_notes ?? '')} onClick={() => update({ private_notes: notes || null }, 'notes')}>
           Guardar notas
         </button>
+      </div>
+
+      <div className="card mt-4 p-4">
+        <p className="font-semibold">Borrar cita</p>
+        <p className="mt-1 text-sm text-zinc-400">Desaparece del panel y de las estadísticas{b.paid_at ? ', y su cobro deja de contar en Cobros' : ''}. No se puede deshacer.</p>
+        {confirmDelete ? (
+          <div className="mt-3 flex gap-3">
+            <button className="btn-ghost flex-1" disabled={busy === 'delete'} onClick={() => setConfirmDelete(false)}>
+              No, dejarla
+            </button>
+            <button className="btn-danger flex-1" disabled={busy === 'delete'} onClick={remove}>
+              <Trash2 className="h-5 w-5" /> Sí, borrar
+            </button>
+          </div>
+        ) : (
+          <button className="btn-ghost mt-3 w-full text-red-300" onClick={() => setConfirmDelete(true)}>
+            <Trash2 className="h-5 w-5" /> Borrar cita
+          </button>
+        )}
       </div>
 
       <p className="mt-4 text-center text-xs text-zinc-600">
