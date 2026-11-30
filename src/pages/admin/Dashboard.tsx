@@ -115,8 +115,8 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader
-        title="Dashboard"
-        subtitle="Resumen general de tu negocio"
+        title="Resumen"
+        subtitle="Así va tu negocio"
         action={
           <select value={range} onChange={(e) => setRange(Number(e.target.value))} className="rounded-xl border border-white/10 bg-ink-800 px-3 py-2 text-sm text-bone outline-none">
             <option value={7}>Últimos 7 días</option>

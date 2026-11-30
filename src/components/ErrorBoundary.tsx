@@ -9,8 +9,8 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
     if (!this.state.failed) return this.props.children
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="font-poster text-[40px] leading-none">Algo se ha torcido</p>
-        <p className="max-w-xs text-zinc-400">Esta pantalla no ha cargado bien. Vuelve a intentarlo.</p>
+        <p className="font-poster text-[40px] leading-none">Algo ha fallado</p>
+        <p className="max-w-xs text-zinc-400">Esta pantalla no se ha cargado bien. Inténtalo de nuevo.</p>
         <button
           className="btn-primary"
           onClick={() => {

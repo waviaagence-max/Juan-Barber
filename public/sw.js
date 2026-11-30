@@ -1,4 +1,4 @@
-const CACHE = 'juan-barber-v18'
+const CACHE = 'juan-barber-v19'
 const SCOPE = self.registration.scope
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v2.png', './icons/apple-touch-icon-v2.png']
 

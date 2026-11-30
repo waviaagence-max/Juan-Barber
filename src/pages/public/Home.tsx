@@ -133,7 +133,7 @@ export function PublicLayout() {
         <span className="ticker-track font-poster text-[19px] leading-none">
           {[0, 1].map((k) => (
             <span key={k} aria-hidden={k === 1}>
-              {['Reserva online en 30 segundos', 'Sin llamadas, sin colas', 'Taper, fade, barba y cejas', 'Barbero en Arganda del Rey', 'Entras normal, sales de cine'].map((t) => (
+              {['Reserva online en 30 segundos', 'Sin llamadas, sin colas', 'Taper, fade, barba y cejas', 'Barbero en Arganda del Rey', 'Tu barbero de confianza'].map((t) => (
                 <span key={t} className="flex items-center gap-[18px]">
                   {t} <Scissors className="h-4 w-4" />
                 </span>
@@ -242,7 +242,7 @@ export default function Home() {
     return null
   }, [first?.id, today])
 
-  const heroLines = (s?.tagline || 'Entras normal. Sales de cine.').split(/(?<=[.!?])\s+|\n/).filter(Boolean)
+  const heroLines = (s?.tagline || 'Tu barbero de confianza').split(/(?<=[.!?])\s+|\n/).filter(Boolean)
   const th = hours.data?.hours.find((h) => h.weekday === weekdayOf(today))
   const now = nowHM(tz)
   const inBreak = hours.data?.breaks.some((b) => b.weekday === weekdayOf(today) && now >= hhmm(b.start_time) && now < hhmm(b.end_time))
@@ -296,8 +296,8 @@ export default function Home() {
           <Link to="/horarios" className="card pressable flex items-center gap-4 p-4">
             <span className={`relative flex h-3 w-3 shrink-0 rounded-full ${openNow ? 'bg-emerald-400' : 'bg-zinc-600'}`}>{openNow && <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400" />}</span>
             <span className="flex-1">
-              <span className="block text-[17px] font-semibold">{hours.loading ? 'Mirando el horario' : openNow ? 'Abierto ahora' : 'Cerrado ahora'}</span>
-              <span className="block text-sm text-zinc-400">{th?.is_open ? `Hoy de ${hhmm(th.open_time)} a ${hhmm(th.close_time)}` : hours.loading ? ' ' : 'Hoy no se abre'}</span>
+              <span className="block text-[17px] font-semibold">{hours.loading ? 'Consultando horario' : openNow ? 'Abierto ahora' : 'Cerrado ahora'}</span>
+              <span className="block text-sm text-zinc-400">{th?.is_open ? `Hoy de ${hhmm(th.open_time)} a ${hhmm(th.close_time)}` : hours.loading ? ' ' : 'Hoy cerrado'}</span>
             </span>
             <ChevronRight className="h-5 w-5 text-zinc-600" />
           </Link>
@@ -313,7 +313,7 @@ export default function Home() {
         </section>
 
         <section className="pt-14">
-          <h2 className="section-title">Huecos libres</h2>
+          <h2 className="section-title">Próximas horas libres</h2>
           {next.loading || services.loading ? (
             <div className="skeleton mt-5 h-[120px] rounded-[20px]" />
           ) : next.data && first ? (
@@ -333,7 +333,7 @@ export default function Home() {
               </Link>
             </div>
           ) : (
-            <p className="card mt-5 p-4 text-zinc-400">Estos días está todo cogido. Mira más fechas en Reservar.</p>
+            <p className="card mt-5 p-4 text-zinc-400">No quedan horas libres estos días. Mira más fechas en Reservar.</p>
           )}
         </section>
 
@@ -341,9 +341,9 @@ export default function Home() {
           <h2 className="section-title">Así de fácil</h2>
           <ol className="mt-5 grid gap-4 sm:grid-cols-3">
             {[
-              ['Elige tu corte', 'Taper, fade, barba o el combo entero.'],
-              ['Coge tu hora', 'Ves los huecos libres al momento.'],
-              ['Ven y siéntate', 'Te llega la confirmación y te espero.']
+              ['Elige tu corte', 'Taper, fade, barba o un combo.'],
+              ['Elige tu hora', 'Ves las horas libres al momento.'],
+              ['Ven a tu cita', 'Recibes la confirmación al instante.']
             ].map(([t, d], i) => (
               <li key={t} className="card flex items-center gap-4 p-4">
                 <span className="font-poster text-[56px] leading-none text-accent">{i + 1}</span>
@@ -359,7 +359,7 @@ export default function Home() {
         <section className="pt-14">
           <div className="flex items-end justify-between">
             <h2 className="section-title">
-              Lo que más <span className="text-gold-grad">sale</span>
+              Los más <span className="text-gold-grad">pedidos</span>
             </h2>
             <Link to="/servicios" className="mb-1 flex shrink-0 items-center whitespace-nowrap text-[15px] font-semibold text-accent">
               Ver todo <ChevronRight className="h-4 w-4" />
@@ -371,7 +371,7 @@ export default function Home() {
         {reviews.data && reviews.data.total > 0 && (
           <section id="opiniones" className="scroll-mt-20 pt-14">
             <div className="flex items-end justify-between">
-              <h2 className="section-title">Lo dicen ellos</h2>
+              <h2 className="section-title">Opiniones</h2>
               <p className="flex items-center gap-1.5 text-lg font-semibold">
                 <Star className="h-5 w-5 fill-gold text-gold" /> {Number(reviews.data.avg_rating).toFixed(1)}
                 <span className="text-sm font-normal text-zinc-500">({reviews.data.total})</span>
@@ -394,21 +394,21 @@ export default function Home() {
         )}
 
         <section className="pt-14">
-          <h2 className="section-title">Míralo antes de venir</h2>
-          <p className="mt-2 text-zinc-400">Los cortes del día, antes y después, en Instagram.</p>
+          <h2 className="section-title">Mira mis cortes</h2>
+          <p className="mt-2 text-zinc-400">Subo los últimos cortes a Instagram.</p>
           <InstagramCard handle={s?.instagram} className="mt-5" />
         </section>
 
         <section className="pt-14">
           <h2 className="section-title">Tu cuenta</h2>
-          <p className="mt-2 text-zinc-400">No hace falta para reservar, pero con ella lo tienes todo a mano.</p>
+          <p className="mt-2 text-zinc-400">No hace falta para reservar, pero con ella lo tienes todo más a mano.</p>
           <div className="mt-5 overflow-hidden rounded-[20px] bg-ink-800">
             {(
               [
                 [CalendarDays, 'Todas tus citas en un sitio'],
-                [CalendarX2, 'Cancela sin llamar si te surge algo'],
+                [CalendarX2, 'Cancela tu cita sin tener que llamar'],
                 [BellRing, 'Recordatorio por WhatsApp el día antes'],
-                [Star, 'Valora tu corte cuando salgas']
+                [Star, 'Valora tu corte después de la cita']
               ] as [typeof Star, string][]
             ).map(([Icon, t], i) => (
               <div key={t} className={`flex items-center gap-3.5 px-4 py-3.5 ${i ? 'border-t border-white/[0.07]' : ''}`}>
@@ -453,12 +453,12 @@ export default function Home() {
           <Link to="/horarios" className="card pressable p-4">
             <CalendarDays className="h-6 w-6 text-accent" />
             <span className="mt-3 block text-[17px] font-semibold">Horarios</span>
-            <span className="block text-sm text-zinc-400">Cuándo pillarme</span>
+            <span className="block text-sm text-zinc-400">Días y horas de apertura</span>
           </Link>
           <Link to="/contacto" className="card pressable p-4">
             <MapPin className="h-6 w-6 text-accent" />
             <span className="mt-3 block text-[17px] font-semibold">Contacto</span>
-            <span className="block text-sm text-zinc-400">Dónde estoy</span>
+            <span className="block text-sm text-zinc-400">Teléfono, WhatsApp y dirección</span>
           </Link>
         </section>
       </main>
@@ -476,7 +476,7 @@ export function ServicesPage() {
   )
   return (
     <main className="mx-auto min-h-[70vh] max-w-5xl px-5 pb-16" {...catSwipe}>
-      <PageTitle sub="Toca uno y te llevo directo a reservarlo.">
+      <PageTitle sub="Toca un servicio para reservarlo.">
         Elige tu <span className="text-gold-grad">corte</span>
       </PageTitle>
       <div className="no-scrollbar -mx-5 mt-6 overflow-x-auto px-5">
@@ -486,7 +486,7 @@ export function ServicesPage() {
         <Spinner />
       ) : (
         <div key={cat} className="page-in mt-4 overflow-hidden rounded-[20px] bg-ink-800">
-          {shown.length === 0 && <p className="p-5 text-zinc-400">Aquí todavía no hay nada.</p>}
+          {shown.length === 0 && <p className="p-5 text-zinc-400">No hay servicios en esta categoría.</p>}
           {shown.map((sv, i) => (
             <ServiceRow key={sv.id} sv={sv} first={!i} />
           ))}
@@ -502,7 +502,7 @@ export function GalleryPage() {
   const galleryImgs = gallery.data ?? []
   return (
     <main className="mx-auto min-h-[70vh] max-w-5xl px-5 pb-16">
-      <PageTitle>Recién salidos</PageTitle>
+      <PageTitle>Últimos cortes</PageTitle>
       {gallery.loading && <Spinner />}
       {!gallery.loading && galleryImgs.length === 0 && <p className="card mt-6 p-5 text-zinc-400">Pronto subiré fotos de los últimos cortes.</p>}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -524,7 +524,7 @@ export function HoursPage() {
   const orderedHours = hours.data ? ([1, 2, 3, 4, 5, 6, 0].map((d) => hours.data!.hours.find((h) => h.weekday === d)).filter(Boolean) as BusinessHour[]) : []
   return (
     <main className="mx-auto min-h-[70vh] max-w-2xl px-5 pb-16">
-      <PageTitle sub="Fuera de estas horas, escríbeme y lo vemos.">Cuándo pillarme</PageTitle>
+      <PageTitle sub="Si necesitas otra hora, escríbeme por WhatsApp.">Horario</PageTitle>
           <div className="pt-8">
                         <div className="card mt-5 divide-y divide-white/[0.06]">
               {hours.loading && <Spinner />}
@@ -564,7 +564,7 @@ export function ContactPage() {
   const { s, wa } = useSite()
   return (
     <main className="mx-auto min-h-[70vh] max-w-2xl px-5 pb-16">
-      <PageTitle sub="Escríbeme por WhatsApp y te contesto en cuanto suelte la máquina.">Dónde estoy</PageTitle>
+      <PageTitle sub="Escríbeme por WhatsApp y te respondo lo antes posible.">Contacto</PageTitle>
           <div className="pt-8">
                         <div className="card mt-5 divide-y divide-white/[0.06]">
               {s?.address && (

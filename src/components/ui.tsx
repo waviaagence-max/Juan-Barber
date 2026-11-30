@@ -382,7 +382,7 @@ export function InstagramCard({ handle, className = '' }: { handle?: string | nu
           <Instagram className="h-7 w-7 text-white" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm text-zinc-400">Cortes nuevos cada semana</span>
+          <span className="block text-sm text-zinc-400">Sígueme en Instagram</span>
           <span className="block truncate text-[19px] font-bold">@{h}</span>
         </span>
         <span className="ig-grad shrink-0 rounded-full px-4 py-2 text-[15px] font-semibold text-white">Seguir</span>

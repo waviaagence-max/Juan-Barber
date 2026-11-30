@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Phone } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Phone, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { ErrorBox, Sheet, Spinner, StatusBadge, SuccessBox, WhatsAppIcon } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
+import { emitBookingsChanged } from '../../lib/events'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
 import { euros, fmtShortDate, fmtTime, waLink } from '../../lib/format'
 import type { Booking, CustomerStats } from '../../lib/types'
@@ -24,6 +25,32 @@ export default function CustomerDetail() {
   const [notes, setNotes] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [edit, setEdit] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [withBookings, setWithBookings] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const navigate = useNavigate()
+
+  const remove = async () => {
+    setDeleting(true)
+    setMsg(null)
+    if (withBookings) {
+      const r = await supabase.from('bookings').delete().eq('customer_id', id!)
+      if (r.error) {
+        setDeleting(false)
+        setMsg({ ok: false, text: r.error.message })
+        return
+      }
+    }
+    const { error, count } = await supabase.from('customers').delete({ count: 'exact' }).eq('id', id!)
+    setDeleting(false)
+    if (error || !count) {
+      setMsg({ ok: false, text: error?.message ?? 'No se ha podido borrar el cliente.' })
+      setConfirmDelete(false)
+      return
+    }
+    emitBookingsChanged()
+    navigate('/admin/clientes', { replace: true })
+  }
   const [form, setForm] = useState({ name: '', phone: '', email: '' })
 
   useEffect(() => {
@@ -111,6 +138,31 @@ export default function CustomerDetail() {
         <button className="btn-primary" disabled={notes === (c.notes ?? '')} onClick={() => save({ notes: notes || null })}>
           Guardar notas
         </button>
+      </div>
+
+      <div className="card mt-4 p-4">
+        <p className="font-semibold">Borrar cliente</p>
+        <p className="mt-1 text-sm text-zinc-400">Se elimina su ficha y sus notas. No se puede deshacer.</p>
+        {confirmDelete ? (
+          <>
+            <label className="mt-3 flex items-center gap-3 text-[15px]">
+              <input type="checkbox" className="h-5 w-5 accent-[#FF6A00]" checked={withBookings} onChange={(e) => setWithBookings(e.target.checked)} />
+              Borrar también sus {bookings.length} citas (dejan de contar en Cobros)
+            </label>
+            <div className="mt-3 flex gap-3">
+              <button className="btn-ghost flex-1" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                No, conservar
+              </button>
+              <button className="btn-danger flex-1" disabled={deleting} onClick={remove}>
+                <Trash2 className="h-5 w-5" /> Sí, borrar
+              </button>
+            </div>
+          </>
+        ) : (
+          <button className="btn-ghost mt-3 w-full text-red-300" onClick={() => setConfirmDelete(true)}>
+            <Trash2 className="h-5 w-5" /> Borrar cliente
+          </button>
+        )}
       </div>
 
       <Sheet open={edit} onClose={() => setEdit(false)} title="Editar cliente">
