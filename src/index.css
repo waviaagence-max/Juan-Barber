@@ -555,3 +555,19 @@
 .ig-card {
   background: linear-gradient(45deg, #f9ce34, #ee2a7b 50%, #6228d7);
 }
+
+/* teclado: foco visible */
+:where(a, button, summary, input, select, textarea, [role='tab']):focus-visible {
+  outline: 2px solid #ff8a2a;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.svc-card {
+  transition: transform 0.35s var(--spring-soft), box-shadow 0.3s;
+}
+@media (hover: hover) {
+  .svc-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 50px -24px rgba(255, 106, 0, 0.55);
+  }
+}

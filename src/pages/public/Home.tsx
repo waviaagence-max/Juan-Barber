@@ -74,7 +74,7 @@ export function PublicLayout() {
   return (
     <div className="min-h-screen bg-ink text-bone">
       <header style={{ transform: hidden ? 'translateY(-100%)' : undefined }} className="pt-safe sticky top-0 z-40 transition-transform duration-300 border-b border-white/[0.06] bg-black/60 backdrop-blur-2xl backdrop-saturate-150">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
           <Link to="/" aria-label="Juan Barber">
             <Logo size="sm" />
           </Link>
@@ -149,7 +149,7 @@ export function PublicLayout() {
       </div>
 
       <footer className="border-t border-white/[0.06] py-8">
-        <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-5 text-center md:flex-row md:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-5 text-center md:flex-row md:justify-between">
           <Logo size="sm" />
           <p className="text-sm text-zinc-500">© {new Date().getFullYear()} Juan Barber · Barbero y peluquero de caballeros en Arganda del Rey (Madrid)</p>
           <a href={igUrl(s?.instagram)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold text-zinc-300">
@@ -207,6 +207,38 @@ function ServiceRow({ sv, first }: { sv: Service; first: boolean }) {
   )
 }
 
+function ServiceCard({ sv }: { sv: Service }) {
+  const navigate = useNavigate()
+  return (
+    <a
+      href={`#/reservar?servicio=${sv.id}`}
+      onClick={(e) => {
+        e.preventDefault()
+        viewTransition(() => navigate(`/reservar?servicio=${sv.id}`))
+      }}
+      className="svc-card group block overflow-hidden rounded-[20px] bg-ink-800"
+    >
+      <span className="block aspect-[4/5] overflow-hidden bg-ink-700" style={{ viewTransitionName: `svc-${sv.id}` }}>
+        {sv.image_url ? (
+          <img src={sv.image_url} alt={`${sv.name} en Juan Barber, Arganda del Rey`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <Scissors className="m-auto mt-[40%] h-10 w-10 text-zinc-600" />
+        )}
+      </span>
+      <span className="flex items-end justify-between gap-3 p-4">
+        <span className="min-w-0">
+          <span className="block truncate text-[17px] font-semibold text-white">{sv.name}</span>
+          <span className="block text-[13px] text-zinc-500">{sv.duration_minutes} min</span>
+        </span>
+        <span className="text-[22px] font-bold tabular-nums text-gold-300">{euros(sv.price_cents)}</span>
+      </span>
+      <span className="flex items-center justify-between border-t border-white/[0.07] px-4 py-3 text-[15px] font-semibold text-zinc-300 transition-colors group-hover:bg-accent group-hover:text-white">
+        Reservar <ArrowRight className="h-4 w-4" />
+      </span>
+    </a>
+  )
+}
+
 function nowHM(tz: string) {
   return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())
 }
@@ -256,7 +288,7 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black" style={{ opacity: 'calc(1 - var(--hp, 0) * 0.75)' }} />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black to-transparent" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(227,176,69,0.38),transparent_60%)] mix-blend-screen" />
-        <Logo3D className="relative w-[min(78vw,380px)]" />
+        <Logo3D className="relative w-[min(78vw,380px)] lg:w-[460px]" />
         <div className="gold-rule relative mt-7" />
         <h1 className="font-poster relative mt-4 text-[clamp(64px,19vw,150px)] leading-[0.86]">
           {heroLines.map((l, i) => (
@@ -268,11 +300,12 @@ export default function Home() {
         <p className="relative mt-4 flex items-center gap-1.5 text-sm font-semibold text-gold-300">
           <MapPin className="h-4 w-4" /> Barbero en Arganda del Rey
         </p>
-        <p className="relative mt-2 max-w-sm text-[17px] text-zinc-400">{s?.subtitle || 'Reserva en 30 segundos. Sin llamadas, sin colas.'}</p>
-        <Link to="/reservar" className="btn-primary relative mt-7 w-full py-4 text-[17px] sm:w-auto sm:px-10">
+        <p className="relative mt-2 max-w-sm text-[17px] text-zinc-400 lg:max-w-xl lg:text-[19px]">{s?.subtitle || 'Reserva en 30 segundos. Sin llamadas, sin colas.'}</p>
+        <div className="relative mt-7 flex w-full flex-col items-center gap-4 lg:w-auto lg:flex-row">
+        <Link to="/reservar" className="btn-primary w-full py-4 text-[17px] sm:w-auto sm:px-10">
           <CalendarDays className="h-5 w-5" /> Reservar cita
         </Link>
-        <div className="relative mt-4 flex w-full gap-4 sm:max-w-sm">
+        <div className="flex w-full gap-4 sm:w-[24rem] lg:w-auto">
           {wa && (
             <a href={waLink(wa, 'Hola Juan, quería información para una cita.')} target="_blank" rel="noreferrer" className="btn-outline flex-1">
               <WhatsAppIcon className="h-5 w-5 text-emerald-400" /> WhatsApp
@@ -281,6 +314,7 @@ export default function Home() {
           <Link to="/cuenta" className="btn-outline flex-1">
             <User className="h-5 w-5" /> Mi cuenta
           </Link>
+        </div>
         </div>
         <a href={igUrl(s?.instagram)} target="_blank" rel="noreferrer" className="relative mt-5 flex items-center gap-2 text-[15px] font-semibold text-white">
           <span className="ig-grad flex h-8 w-8 items-center justify-center rounded-[10px]">
@@ -291,7 +325,7 @@ export default function Home() {
       </section>
 
 
-      <main className="mx-auto max-w-5xl px-5 pb-16">
+      <main className="mx-auto max-w-6xl px-5 pb-16">
         <section className="grid gap-4 pt-6 sm:grid-cols-2">
           <Link to="/horarios" className="card pressable flex items-center gap-4 p-4">
             <span className={`relative flex h-3 w-3 shrink-0 rounded-full ${openNow ? 'bg-emerald-400' : 'bg-zinc-600'}`}>{openNow && <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400" />}</span>
@@ -312,6 +346,7 @@ export default function Home() {
           )}
         </section>
 
+        <div className="lg:grid lg:grid-cols-2 lg:gap-10">
         <section className="pt-14">
           <h2 className="section-title">Próximas horas libres</h2>
           {next.loading || services.loading ? (
@@ -339,7 +374,7 @@ export default function Home() {
 
         <section className="pt-14">
           <h2 className="section-title">Así de fácil</h2>
-          <ol className="mt-5 grid gap-4 sm:grid-cols-3">
+          <ol className="mt-5 grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
             {[
               ['Elige tu corte', 'Taper, fade, barba o un combo.'],
               ['Elige tu hora', 'Ves las horas libres al momento.'],
@@ -355,8 +390,10 @@ export default function Home() {
             ))}
           </ol>
         </section>
+        </div>
 
-        <section className="pt-14">
+        <div className="lg:grid lg:grid-cols-5 lg:gap-10">
+        <section className={`pt-14 ${reviews.data && reviews.data.total > 0 ? 'lg:col-span-3' : 'lg:col-span-5'}`}>
           <div className="flex items-end justify-between">
             <h2 className="section-title">
               Los más <span className="text-gold-grad">pedidos</span>
@@ -369,7 +406,7 @@ export default function Home() {
         </section>
 
         {reviews.data && reviews.data.total > 0 && (
-          <section id="opiniones" className="scroll-mt-20 pt-14">
+          <section id="opiniones" className="scroll-mt-20 pt-14 lg:col-span-2">
             <div className="flex items-end justify-between">
               <h2 className="section-title">Opiniones</h2>
               <p className="flex items-center gap-1.5 text-lg font-semibold">
@@ -377,9 +414,9 @@ export default function Home() {
                 <span className="text-sm font-normal text-zinc-500">({reviews.data.total})</span>
               </p>
             </div>
-            <div className="no-scrollbar -mx-5 mt-5 flex gap-3 overflow-x-auto px-5">
+            <div className="no-scrollbar -mx-5 mt-5 flex gap-3 overflow-x-auto px-5 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
               {reviews.data.recent.map((r, i) => (
-                <figure key={i} className="card w-72 shrink-0 p-4">
+                <figure key={i} className="card w-72 shrink-0 p-4 lg:w-auto">
                   <div className="flex gap-0.5">
                     {[1, 2, 3, 4, 5].map((k) => (
                       <Star key={k} className={`h-4 w-4 ${k <= r.rating ? 'fill-gold text-gold' : 'text-zinc-600'}`} />
@@ -392,7 +429,9 @@ export default function Home() {
             </div>
           </section>
         )}
+        </div>
 
+        <div className="lg:grid lg:grid-cols-2 lg:gap-10">
         <section className="pt-14">
           <h2 className="section-title">Mira mis cortes</h2>
           <p className="mt-2 text-zinc-400">Subo los últimos cortes a Instagram.</p>
@@ -420,11 +459,12 @@ export default function Home() {
             <User className="h-5 w-5" /> Entrar o crear cuenta
           </Link>
         </section>
+        </div>
 
         <section className="pt-14">
-          <div className="flex flex-col items-center gap-6 rounded-[28px] border border-white/[0.06] bg-ink-800 px-6 py-10 text-center">
-            <img src={`${BASE}images/barber-silueta.png`} alt="Barber" loading="lazy" className="h-28 w-auto object-contain invert sm:h-36" />
-            <p className="font-poster text-[34px] leading-[0.95]">
+          <div className="flex flex-col items-center gap-6 rounded-[28px] border border-white/[0.06] bg-ink-800 px-6 py-10 text-center lg:flex-row lg:justify-between lg:gap-10 lg:px-14 lg:py-12 lg:text-left">
+            <img src={`${BASE}images/barber-silueta.png`} alt="Barber" className="h-28 w-auto object-contain invert sm:h-36 lg:h-44" />
+            <p className="font-poster text-[34px] leading-[0.95] lg:flex-1 lg:text-[56px]">
               Tú siéntate.
               <span className="block text-gold-grad">Del resto me encargo yo.</span>
             </p>
@@ -432,12 +472,14 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="pt-14">
+        <section className="pt-14 lg:grid lg:grid-cols-2 lg:gap-10">
+          <div>
           <h2 className="section-title">Tu barbero en Arganda del Rey</h2>
           <p className="mt-3 max-w-2xl text-zinc-400">
             Juan Barber es barbero y peluquero de caballeros en Arganda del Rey (Madrid). Corte de pelo clásico, taper, fade y degradados, arreglo de barba, cejas y corte de niño, con cita online para que no esperes.
           </p>
-          <div className="mt-5 overflow-hidden rounded-[20px] bg-ink-800">
+          </div>
+          <div className="mt-5 self-start overflow-hidden rounded-[20px] bg-ink-800 lg:mt-0">
             {FAQ.map(([q, a], i) => (
               <details key={q} className={`group px-4 ${i ? 'border-t border-white/[0.07]' : ''}`}>
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-[16px] font-semibold">
@@ -475,24 +517,32 @@ export function ServicesPage() {
     () => setCat(CATS[Math.max(0, CATS.indexOf(cat) - 1)])
   )
   return (
-    <main className="mx-auto min-h-[70vh] max-w-5xl px-5 pb-16" {...catSwipe}>
+    <main className="mx-auto min-h-[70vh] max-w-6xl px-5 pb-16" {...catSwipe}>
       <PageTitle sub="Toca un servicio para reservarlo.">
         Elige tu <span className="text-gold-grad">corte</span>
       </PageTitle>
       <div className="no-scrollbar -mx-5 mt-6 overflow-x-auto px-5">
-        <Seg<Cat> className="min-w-[440px]" options={CATS.map((c) => [c, c] as [Cat, string])} value={cat} onChange={setCat} />
+        <Seg<Cat> className="min-w-[440px] md:max-w-xl" options={CATS.map((c) => [c, c] as [Cat, string])} value={cat} onChange={setCat} />
       </div>
       {services.loading ? (
         <Spinner />
       ) : (
-        <div key={cat} className="page-in mt-4 overflow-hidden rounded-[20px] bg-ink-800">
+        <>
+        <div key={`g-${cat}`} className="page-in mt-6 hidden gap-5 md:grid md:grid-cols-3 lg:grid-cols-4">
+          {shown.map((sv) => (
+            <ServiceCard key={sv.id} sv={sv} />
+          ))}
+        </div>
+        <div key={cat} className="page-in mt-4 overflow-hidden rounded-[20px] bg-ink-800 md:hidden">
           {shown.length === 0 && <p className="p-5 text-zinc-400">No hay servicios en esta categoría.</p>}
           {shown.map((sv, i) => (
             <ServiceRow key={sv.id} sv={sv} first={!i} />
           ))}
         </div>
+        {shown.length === 0 && <p className="card mt-6 hidden p-5 text-zinc-400 md:block">No hay servicios en esta categoría.</p>}
+        </>
       )}
-      <BookCta className="mt-6" />
+      <BookCta className="mt-6 md:w-auto md:px-10" />
     </main>
   )
 }
@@ -501,7 +551,7 @@ export function GalleryPage() {
   const gallery = useAsync(loadGallery, [])
   const galleryImgs = gallery.data ?? []
   return (
-    <main className="mx-auto min-h-[70vh] max-w-5xl px-5 pb-16">
+    <main className="mx-auto min-h-[70vh] max-w-6xl px-5 pb-16">
       <PageTitle>Últimos cortes</PageTitle>
       {gallery.loading && <Spinner />}
       {!gallery.loading && galleryImgs.length === 0 && <p className="card mt-6 p-5 text-zinc-400">Pronto subiré fotos de los últimos cortes.</p>}

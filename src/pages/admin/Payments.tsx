@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
 import { useSwipe } from '../../lib/gestures'
+import { Bars } from '../../components/Charts'
 import { CountUp, ErrorBox, Seg, Spinner } from '../../components/ui'
 import { PageHeader } from './AdminLayout'
 import { addDays, dayKey, dayRangeUtc, euros, fmtShortDate, fmtTime, startOfWeek, todayKey, weekdayOf } from '../../lib/format'
@@ -113,7 +114,6 @@ export default function Payments() {
       if (bk) bk.value += (b.paid_cents ?? 0) + b.tip_cents
     })
   }
-  const max = Math.max(1, ...buckets.map((b) => b.value))
 
   const byMethod = (['efectivo', 'tarjeta', 'bizum'] as PayMethod[]).map((m) => {
     const l = data.cur.filter((b) => b.payment_method === m)
@@ -158,13 +158,8 @@ export default function Payments() {
 
       <section className="card mt-4 p-4">
         <h2 className="mb-4 font-semibold">{range === 'hoy' ? 'Por hora' : range === 'anio' ? 'Por mes' : 'Por día'}</h2>
-        <div className="flex h-40 items-end gap-1">
-          {buckets.map((b, bi) => (
-            <div key={`${range}-${b.key}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <div className={`bar-grow w-full rounded-t-md ${b.value ? 'bg-gradient-to-t from-accent-600 to-accent-300' : 'bg-ink-600'}`} style={{ animationDelay: `${Math.min(bi * 25, 500)}ms`, height: `${Math.max(3, (b.value / max) * 100)}%` }} title={euros(b.value)} />
-              {buckets.length <= 14 || +b.label % 5 === 0 || b.label === '1' ? <span className="text-[10px] text-zinc-500">{b.label}</span> : <span className="text-[10px]">&nbsp;</span>}
-            </div>
-          ))}
+        <div key={range}>
+          <Bars data={buckets.map((b) => ({ ...b, tip: range === 'hoy' ? `${b.label}:00` : range === 'anio' ? b.label : range === 'semana' ? b.label : `Día ${b.label}` }))} fmt={(v) => euros(Math.round(v))} height={180} minMax={1000} empty="Todavía no hay cobros en este periodo." />
         </div>
       </section>
 
@@ -202,8 +197,9 @@ export default function Payments() {
         </section>
       </div>
 
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       {data.open.length > 0 && (
-        <section className="card mt-4">
+        <section className="card">
           <div className="border-b border-white/[0.06] px-4 py-3.5">
             <h2 className="font-semibold">Sin cerrar ({data.open.length})</h2>
             <p className="text-xs text-zinc-500">Citas que ya han empezado y aún no están cobradas</p>
@@ -224,7 +220,7 @@ export default function Payments() {
         </section>
       )}
 
-      <section className="card mt-4">
+      <section className={`card ${data.open.length > 0 ? '' : 'xl:col-span-2'}`}>
         <div className="border-b border-white/[0.06] px-4 py-3.5">
           <h2 className="font-semibold">Últimos cobros</h2>
         </div>
@@ -251,6 +247,7 @@ export default function Payments() {
           )
         })}
       </section>
+      </div>
     </div>
   )
 }

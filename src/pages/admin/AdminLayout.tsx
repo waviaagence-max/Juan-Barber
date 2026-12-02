@@ -99,7 +99,7 @@ export default function AdminLayout() {
             </NavLink>
           </div>
         </header>
-        <div key={location.pathname} className="page-in mx-auto max-w-4xl px-4 py-5 md:px-8 md:py-8">
+        <div key={location.pathname} className={`page-in mx-auto px-4 py-5 md:px-8 md:py-8 ${['/admin', '/admin/', '/admin/cobros'].includes(location.pathname) ? 'max-w-6xl' : 'max-w-4xl'}`}>
           <Outlet />
         </div>
       </div>
