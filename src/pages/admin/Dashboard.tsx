@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, Euro, MessageCircle, MoreVertical, Star, UserCheck, Users, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAsync, useSettings, unwrap } from '../../hooks/useData'
 import { useBookingsRealtime } from '../../hooks/useBookingsRealtime'
-import { CountUp, ErrorBox, Seg, Spinner, WhatsAppIcon } from '../../components/ui'
+import { CountUp, ErrorBox, Seg, Sheet, Spinner, WhatsAppIcon } from '../../components/ui'
 import { Bars, RankBars, type Bucket } from '../../components/Charts'
 import { PageHeader } from './AdminLayout'
 import { MONTHS, STATUS_LABEL, WEEKDAYS_SHORT, WEEKDAY_NAMES, addDays, dayKey, dayRangeUtc, euros, fmtLongDate, fmtTime, todayKey, weekdayOf } from '../../lib/format'
@@ -49,8 +49,21 @@ function Trend({ cur, prev, suffix = '%' }: { cur: number; prev: number; suffix?
   )
 }
 
+function useMobile() {
+  const q = '(max-width: 767px)'
+  const [m, setM] = useState(() => window.matchMedia(q).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(q)
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return m
+}
+
 export default function Dashboard() {
   const navigate = useNavigate()
+  const mobile = useMobile()
   const { tz, data: settings } = useSettings()
   const today = todayKey(tz)
   const [range, setRange] = useState(30)
@@ -150,6 +163,84 @@ export default function Dashboard() {
   const todayDone = todayList.filter((b) => b.status === 'completed').length
   const todayPaid = perDay('ingresos', today)
   const nextUp = todayList.find((b) => (b.status === 'pending' || b.status === 'confirmed') && new Date(b.ends_at) > new Date())
+  const menuBooking = mobile ? data.upcoming.find((b) => b.id === menu) : undefined
+
+  const actions = (b: Booking, big: boolean) => {
+    const row = `flex w-full items-center text-left hover:bg-white/5 ${big ? 'gap-3.5 px-4 py-4 text-[16px]' : 'gap-2.5 px-4 py-3 text-sm'}`
+    const ic = big ? 'h-5 w-5' : 'h-4 w-4'
+    return (
+      <>
+        {b.status === 'pending' && (
+          <button onClick={() => setStatus(b.id, 'confirmed')} className={row}>
+            <Check className={`${ic} text-emerald-400`} /> Confirmar
+          </button>
+        )}
+        <a
+          href={reminderLink(settings?.reminder_template, b, tz)}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => {
+            setMenu(null)
+            markReminderSent(b.id).then(reload)
+          }}
+          className={row}
+        >
+          <WhatsAppIcon className={`${ic} text-emerald-400`} /> Enviar recordatorio
+        </a>
+        <button onClick={() => { setMenu(null); finishBooking(b).catch((e) => alert(e.message)) }} className={row}>
+          <Euro className={`${ic} text-emerald-400`} /> Terminado y cobrado ({euros(b.price_cents)})
+        </button>
+        <button onClick={() => { setMenu(null); navigate(`/admin/citas/${b.id}`) }} className={row}>
+          <MessageCircle className={`${ic} text-zinc-400`} /> Ver detalle
+        </button>
+        <button onClick={() => setStatus(b.id, 'cancelled')} className={`${row} text-red-300`}>
+          <X className={ic} /> Cancelar
+        </button>
+      </>
+    )
+  }
+
+  const todayCard = (
+    <section className="card relative overflow-hidden p-4 md:p-5">
+      <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-accent/10 blur-3xl" />
+      <div className="relative flex items-baseline justify-between">
+        <h2 className="text-[17px] font-semibold">Hoy</h2>
+        {todayList.length > 0 && <span className="text-sm tabular-nums text-zinc-400">{todayDone}/{todayList.length} terminadas</span>}
+      </div>
+      <dl className="relative mt-4 grid grid-cols-3 gap-2.5 text-center sm:gap-3">
+        <div className="min-w-0 rounded-2xl bg-white/[0.04] px-2 py-3">
+          <dd className="text-[22px] font-bold leading-none tabular-nums sm:text-[24px]">{todayList.length}</dd>
+          <dt className="mt-1.5 text-xs text-zinc-400">citas</dt>
+        </div>
+        <div className="min-w-0 rounded-2xl bg-white/[0.04] px-2 py-3">
+          <dd className="text-[22px] font-bold leading-none tabular-nums sm:text-[24px]">{todayDone}</dd>
+          <dt className="mt-1.5 text-xs text-zinc-400">terminadas</dt>
+        </div>
+        <div className="min-w-0 rounded-2xl bg-white/[0.04] px-2 py-3">
+          <dd className="truncate text-[22px] font-bold leading-none tabular-nums text-gold-300 sm:text-[24px]">{euros(todayPaid)}</dd>
+          <dt className="mt-1.5 text-xs text-zinc-400">cobrado</dt>
+        </div>
+      </dl>
+      {todayList.length > 0 && (
+        <div className="relative mt-4 h-2 overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-valuemin={0} aria-valuemax={todayList.length} aria-valuenow={todayDone} aria-label="Citas terminadas hoy">
+          <div className="bar-grow-x h-full rounded-full bg-emerald-500" style={{ width: `${(todayDone / todayList.length) * 100}%` }} />
+        </div>
+      )}
+      {nextUp ? (
+        <button onClick={() => navigate(`/admin/citas/${nextUp.id}`)} className="relative mt-4 flex w-full items-center gap-3 rounded-2xl bg-accent/10 p-3 text-left">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">{fmtTime(nextUp.starts_at, tz)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-zinc-400">{new Date(nextUp.starts_at) <= new Date() ? 'En curso' : 'Siguiente cita'}</span>
+            <span className="block truncate font-semibold">{nextUp.customer_name}</span>
+            <span className="block truncate text-sm text-zinc-400">{nextUp.service_name}</span>
+          </span>
+          <ArrowRight className="h-4 w-4 text-zinc-500" />
+        </button>
+      ) : (
+        <p className="relative mt-4 text-sm text-zinc-500">{todayList.length ? 'No quedan citas por atender hoy.' : 'Hoy no hay citas.'}</p>
+      )}
+    </section>
+  )
 
   return (
     <div>
@@ -164,15 +255,19 @@ export default function Dashboard() {
       </div>
 
 
+      <div className="mb-4 xl:hidden">{todayCard}</div>
+
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (
-          <div key={k.label} className={`card p-4 ${'to' in k && k.to ? 'hover-lift cursor-pointer' : ''}`} onClick={() => 'to' in k && k.to && navigate(k.to as string)}>
-            <div className="flex items-start justify-between">
-              <k.icon className="h-6 w-6 text-accent" strokeWidth={1.8} />
+          <div key={k.label} className={`card min-w-0 p-3.5 sm:p-4 ${'to' in k && k.to ? 'hover-lift cursor-pointer' : ''}`} onClick={() => 'to' in k && k.to && navigate(k.to as string)}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/10 sm:h-9 sm:w-9">
+                <k.icon className="h-[18px] w-[18px] text-accent sm:h-5 sm:w-5" strokeWidth={1.9} />
+              </span>
               {k.trend}
             </div>
-            <p className="mt-3 text-[28px] font-bold leading-none tracking-tight"><CountUp text={k.value} /></p>
-            <p className="mt-1.5 text-sm text-zinc-400">{k.label}</p>
+            <p className="mt-3 truncate text-[24px] font-bold leading-none tracking-tight tabular-nums sm:text-[28px]"><CountUp text={k.value} /></p>
+            <p className="mt-1.5 truncate text-[13px] text-zinc-400 sm:text-sm">{k.label}</p>
           </div>
         ))}
       </div>
@@ -188,10 +283,10 @@ export default function Dashboard() {
                   {range === 90 ? 'Por semana' : 'Por día'}, últimos {range} días
                 </p>
               </div>
-              <Seg<Metric> className="w-[190px]" options={METRIC_OPTS} value={metric} onChange={setMetric} />
+              <Seg<Metric> className="w-full sm:w-[190px]" options={METRIC_OPTS} value={metric} onChange={setMetric} />
             </div>
-            <div className="mt-6" key={`${metric}-${range}`}>
-              <Bars data={series} fmt={fmtMetric} height={200} integer={metric === 'reservas'} minMax={metric === 'ingresos' ? 1000 : 2} empty={metric === 'ingresos' ? 'Todavía no hay cobros en este periodo.' : 'No hay citas en este periodo.'} />
+            <div className="mt-5 sm:mt-6" key={`${metric}-${range}`}>
+              <Bars data={series} fmt={fmtMetric} height={mobile ? 160 : 200} integer={metric === 'reservas'} minMax={metric === 'ingresos' ? 1000 : 2} empty={metric === 'ingresos' ? 'Todavía no hay cobros en este periodo.' : 'No hay citas en este periodo.'} />
             </div>
           </section>
 
@@ -205,13 +300,12 @@ export default function Dashboard() {
             {data.upcoming.length === 0 && <p className="px-4 py-6 text-center text-sm text-zinc-500">No hay reservas próximas.</p>}
             <ul className="divide-y divide-white/[0.06]">
               {data.upcoming.map((b) => (
-                <li key={b.id} className="relative flex items-center gap-3 px-4 py-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-600 text-sm font-semibold text-zinc-300">{initials(b.customer_name)}</span>
+                <li key={b.id} className="relative flex items-center gap-3 px-4 py-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-600 text-sm font-semibold text-zinc-300">{initials(b.customer_name)}</span>
                   <button onClick={() => navigate(`/admin/citas/${b.id}`)} className="min-w-0 flex-1 text-left">
-                    <span className="block truncate font-medium">{b.customer_name}</span>
-                    <span className="block truncate text-sm text-zinc-400">
-                      {whenLabel(b)} · {b.service_name}
-                    </span>
+                    <span className="block truncate text-[15px] font-semibold">{b.customer_name}</span>
+                    <span className="mt-0.5 block truncate text-[13px] font-medium text-accent-300">{whenLabel(b)}</span>
+                    <span className="block truncate text-[13px] text-zinc-400">{b.service_name}</span>
                   </button>
                   {new Date(b.starts_at) <= new Date() ? (
                     <button onClick={() => finishBooking(b).catch((e) => alert(e.message))} className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
@@ -220,38 +314,11 @@ export default function Dashboard() {
                   ) : (
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${PILL[b.status]}`}>{STATUS_LABEL[b.status]}</span>
                   )}
-                  <button onClick={() => setMenu(menu === b.id ? null : b.id)} className="-mr-2 rounded-lg p-1.5 text-zinc-400 hover:bg-white/5" aria-label="Acciones">
+                  <button onClick={() => setMenu(menu === b.id ? null : b.id)} className="-mr-2 rounded-full p-2 text-zinc-400 hover:bg-white/5" aria-label="Acciones">
                     <MoreVertical className="h-5 w-5" />
                   </button>
-                  {menu === b.id && (
-                    <div className="menu-in absolute right-3 top-12 z-20 w-56 overflow-hidden rounded-xl border border-white/10 bg-ink-700 shadow-2xl">
-                      {b.status === 'pending' && (
-                        <button onClick={() => setStatus(b.id, 'confirmed')} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
-                          <Check className="h-4 w-4 text-emerald-400" /> Confirmar
-                        </button>
-                      )}
-                      <a
-                        href={reminderLink(settings?.reminder_template, b, tz)}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => {
-                          setMenu(null)
-                          markReminderSent(b.id).then(reload)
-                        }}
-                        className="flex items-center gap-2.5 px-4 py-3 text-sm hover:bg-white/5"
-                      >
-                        <WhatsAppIcon className="h-4 w-4 text-emerald-400" /> Enviar recordatorio
-                      </a>
-                      <button onClick={() => { setMenu(null); finishBooking(b).catch((e) => alert(e.message)) }} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
-                        <Euro className="h-4 w-4 text-emerald-400" /> Terminado y cobrado ({euros(b.price_cents)})
-                      </button>
-                      <button onClick={() => navigate(`/admin/citas/${b.id}`)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm hover:bg-white/5">
-                        <MessageCircle className="h-4 w-4 text-zinc-400" /> Ver detalle
-                      </button>
-                      <button onClick={() => setStatus(b.id, 'cancelled')} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-red-300 hover:bg-white/5">
-                        <X className="h-4 w-4" /> Cancelar
-                      </button>
-                    </div>
+                  {menu === b.id && !mobile && (
+                    <div className="menu-in absolute right-3 top-12 z-20 w-56 overflow-hidden rounded-xl border border-white/10 bg-ink-700 shadow-2xl">{actions(b, false)}</div>
                   )}
                 </li>
               ))}
@@ -260,41 +327,7 @@ export default function Dashboard() {
         </div>
 
         <div className="min-w-0 space-y-4">
-          <section className="card p-4 md:p-5">
-            <h2 className="text-[17px] font-semibold">Hoy</h2>
-            <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-2xl bg-white/[0.04] px-2 py-3">
-                <dd className="text-[24px] font-bold leading-none tabular-nums">{todayList.length}</dd>
-                <dt className="mt-1.5 text-xs text-zinc-400">citas</dt>
-              </div>
-              <div className="rounded-2xl bg-white/[0.04] px-2 py-3">
-                <dd className="text-[24px] font-bold leading-none tabular-nums">{todayDone}</dd>
-                <dt className="mt-1.5 text-xs text-zinc-400">terminadas</dt>
-              </div>
-              <div className="rounded-2xl bg-white/[0.04] px-2 py-3">
-                <dd className="text-[24px] font-bold leading-none tabular-nums text-gold-300">{euros(todayPaid)}</dd>
-                <dt className="mt-1.5 text-xs text-zinc-400">cobrado</dt>
-              </div>
-            </dl>
-            {todayList.length > 0 && (
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-valuemin={0} aria-valuemax={todayList.length} aria-valuenow={todayDone} aria-label="Citas terminadas hoy">
-                <div className="bar-grow-x h-full rounded-full bg-emerald-500" style={{ width: `${(todayDone / todayList.length) * 100}%` }} />
-              </div>
-            )}
-            {nextUp ? (
-              <button onClick={() => navigate(`/admin/citas/${nextUp.id}`)} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-accent/10 p-3 text-left">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">{fmtTime(nextUp.starts_at, tz)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs text-zinc-400">{new Date(nextUp.starts_at) <= new Date() ? 'En curso' : 'Siguiente cita'}</span>
-                  <span className="block truncate font-semibold">{nextUp.customer_name}</span>
-                  <span className="block truncate text-sm text-zinc-400">{nextUp.service_name}</span>
-                </span>
-                <ArrowRight className="h-4 w-4 text-zinc-500" />
-              </button>
-            ) : (
-              <p className="mt-4 text-sm text-zinc-500">{todayList.length ? 'No quedan citas por atender hoy.' : 'Hoy no hay citas.'}</p>
-            )}
-          </section>
+          <div className="hidden xl:block">{todayCard}</div>
 
           <section className="card">
             <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3.5">
@@ -344,6 +377,10 @@ export default function Dashboard() {
           </section>
         </div>
       </div>
+
+      <Sheet open={!!menuBooking} onClose={() => setMenu(null)} title={menuBooking ? `${menuBooking.customer_name} · ${whenLabel(menuBooking)}` : ''}>
+        {menuBooking && <div className="-mx-5 -my-2 divide-y divide-white/[0.06]">{actions(menuBooking, true)}</div>}
+      </Sheet>
     </div>
   )
 }
