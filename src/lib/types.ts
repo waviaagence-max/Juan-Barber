@@ -78,6 +78,7 @@ export interface Booking {
   service_name: string
   price_cents: number
   duration_minutes: number
+  people: number
   source: string
   created_at: string
   reminder_sent_at: string | null
@@ -118,4 +119,5 @@ export interface CreatedBooking {
   price_cents: number
   duration_minutes: number
   customer_name: string
+  people?: number
 }

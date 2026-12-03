@@ -13,6 +13,7 @@ const ERRORS: Record<string, [number, string]> = {
   INVALID_NAME: [400, 'Introduce un nombre válido.'],
   INVALID_PHONE: [400, 'Introduce un teléfono válido.'],
   INVALID_COMMENT: [400, 'El comentario es demasiado largo (máx. 500 caracteres).'],
+  INVALID_PEOPLE: [400, 'Elige entre 1 y 4 personas.'],
   SERVICE_NOT_FOUND: [400, 'El servicio no existe o no está disponible.']
 }
 
@@ -39,13 +40,15 @@ Deno.serve(async (req) => {
     return json(req, { error: 'Solicitud rechazada' }, 400)
   }
 
-  const serviceId = String(body.service_id ?? '')
+  const serviceIds = Array.isArray(body.service_ids) ? body.service_ids.map(String) : null
+  const serviceId = serviceIds?.[0] ?? String(body.service_id ?? '')
   const startsAt = String(body.starts_at ?? '')
   const name = String(body.name ?? '').trim()
   const phone = String(body.phone ?? '').trim()
   const comment = body.comment ? String(body.comment).trim() : null
 
-  if (!UUID.test(serviceId)) return json(req, { error: 'Servicio inválido' }, 400)
+  if (serviceIds && (serviceIds.length < 1 || serviceIds.length > 4)) return json(req, { error: ERRORS.INVALID_PEOPLE[1] }, 400)
+  if (!UUID.test(serviceId) || (serviceIds && !serviceIds.every((id) => UUID.test(id)))) return json(req, { error: 'Servicio inválido' }, 400)
   const start = new Date(startsAt)
   if (Number.isNaN(start.getTime())) return json(req, { error: 'Fecha inválida' }, 400)
   if (name.length < 2 || name.length > 80) return json(req, { error: ERRORS.INVALID_NAME[1] }, 400)
@@ -76,7 +79,8 @@ Deno.serve(async (req) => {
     p_name: name,
     p_phone: phone,
     p_comment: comment,
-    p_user_id: userId
+    p_user_id: userId,
+    p_service_ids: serviceIds
   })
 
   if (error) {
@@ -110,7 +114,8 @@ Deno.serve(async (req) => {
       service_name: booking.service_name,
       price_cents: booking.price_cents,
       duration_minutes: booking.duration_minutes,
-      customer_name: booking.customer_name
+      customer_name: booking.customer_name,
+      people: booking.people
     }
   })
 })

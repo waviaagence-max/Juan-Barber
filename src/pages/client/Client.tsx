@@ -23,7 +23,7 @@ import {
   User,
   X
 } from 'lucide-react'
-import { supabase } from '../../lib/supabase'
+import { FUNCTIONS_URL, supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { usePublicSettings } from '../../hooks/useData'
 import { useSwipe } from '../../lib/gestures'
@@ -714,7 +714,7 @@ export function ClientMore() {
 export function ClientAuth() {
   const { session, loading } = useAuth()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login')
+  const [mode, setMode] = useState<'phone' | 'login' | 'reset'>('phone')
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
   const [name, setName] = useState('')
@@ -727,15 +727,7 @@ export function ClientAuth() {
   if (session) return <Navigate to="/cuenta" replace />
 
   const translate = (m: string) =>
-    m.includes('Invalid login')
-      ? 'Email o contraseña incorrectos'
-      : m.includes('Email not confirmed')
-        ? 'Confirma tu email antes de entrar (revisa tu bandeja de entrada).'
-        : m.includes('already registered')
-          ? 'Ya existe una cuenta con este email. Inicia sesión.'
-          : m.toLowerCase().includes('signups not allowed')
-            ? 'El registro de clientes no está activado todavía.'
-            : m
+    m.includes('Invalid login') ? 'Email o contraseña incorrectos' : m.includes('Email not confirmed') ? 'Confirma tu email antes de entrar (revisa tu bandeja de entrada).' : m
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -743,27 +735,23 @@ export function ClientAuth() {
     setInfo(null)
     setBusy(true)
     try {
-      if (mode === 'login') {
+      if (mode === 'phone') {
+        if (phone.replace(/[^0-9]/g, '').length < 6) throw new Error('Escribe un teléfono válido')
+        if (name.trim().length < 2) throw new Error('Escribe tu nombre')
+        const res = await fetch(`${FUNCTIONS_URL}/client-login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` },
+          body: JSON.stringify({ phone: phone.trim(), name: name.trim() })
+        })
+        const body = await res.json().catch(() => ({}))
+        if (!res.ok || !body.token_hash) throw new Error(body.error || 'No se pudo entrar')
+        const { error } = await supabase.auth.verifyOtp({ token_hash: body.token_hash, type: 'magiclink' })
+        if (error) throw error
+        navigate('/cuenta', { replace: true })
+      } else if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pass })
         if (error) throw error
         navigate('/cuenta', { replace: true })
-      } else if (mode === 'signup') {
-        if (name.trim().length < 2) throw new Error('Escribe tu nombre')
-        if (phone.replace(/[^0-9]/g, '').length < 6) throw new Error('Escribe un teléfono válido')
-        if (pass.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres')
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password: pass,
-          options: { data: { full_name: name.trim(), phone: phone.trim() }, emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
-        })
-        if (error) throw error
-        if (data.session) {
-          await saveMyProfile({ full_name: name.trim(), phone: phone.trim() })
-          navigate('/cuenta', { replace: true })
-        } else {
-          setInfo('Te hemos enviado un email para confirmar tu cuenta. Ábrelo y después inicia sesión.')
-          setMode('login')
-        }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}${window.location.pathname}` })
         if (error) throw error
@@ -787,45 +775,46 @@ export function ClientAuth() {
         <div className="mt-6 flex justify-center">
           <Logo size="xl" />
         </div>
-        <h1 className="mt-6 text-center text-2xl font-bold">{mode === 'signup' ? 'Crea tu cuenta' : mode === 'reset' ? 'Recuperar contraseña' : 'Tu espacio personal'}</h1>
-        <p className="mt-1 text-center text-zinc-400">{mode === 'signup' ? 'Gestiona tus citas, valora y recibe recordatorios' : mode === 'reset' ? 'Te enviaremos un enlace por email' : 'Entra para ver y gestionar tus citas'}</p>
+        <h1 className="mt-6 text-center text-2xl font-bold">{mode === 'reset' ? 'Recuperar contraseña' : 'Tu espacio personal'}</h1>
+        <p className="mt-1 text-center text-zinc-400">
+          {mode === 'phone' ? 'Entra con el teléfono y el nombre de tu reserva' : mode === 'reset' ? 'Te enviaremos un enlace por email' : 'Entra con tu email y contraseña'}
+        </p>
 
-        {mode !== 'reset' && (
-          <div className="mt-6 flex rounded-full bg-ink-800 p-1">
-            {(
-              [
-                ['login', 'Entrar'],
-                ['signup', 'Crear cuenta']
-              ] as const
-            ).map(([k, l]) => (
-              <button key={k} onClick={() => setMode(k)} className={`flex-1 rounded-full py-2.5 text-sm font-semibold ${mode === k ? 'bg-accent text-white' : 'text-zinc-300'}`}>
-                {l}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <form onSubmit={submit} className="mt-5 space-y-3">
-          {mode === 'signup' && (
+        <form onSubmit={submit} className="mt-6 space-y-3">
+          {mode === 'phone' ? (
             <>
-              <input className="input" placeholder="Nombre y apellidos" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
-              <input className="input" type="tel" placeholder="Teléfono" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+              <input className="input" type="tel" inputMode="tel" placeholder="Teléfono" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+              <input className="input" placeholder="Nombre" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} required />
             </>
-          )}
-          <input className="input" type="email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          {mode !== 'reset' && (
-            <input className="input" type="password" placeholder="Contraseña" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={pass} onChange={(e) => setPass(e.target.value)} required />
+          ) : (
+            <>
+              <input className="input" type="email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              {mode === 'login' && <input className="input" type="password" placeholder="Contraseña" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} required />}
+            </>
           )}
           {err && <ErrorBox>{err}</ErrorBox>}
           {info && <SuccessBox>{info}</SuccessBox>}
           <button className="btn-primary w-full py-3.5" disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === 'signup' ? 'Crear cuenta' : mode === 'reset' ? 'Enviar enlace' : 'Entrar'}
+            {mode === 'reset' ? 'Enviar enlace' : 'Entrar'}
           </button>
         </form>
-        <button onClick={() => setMode(mode === 'reset' ? 'login' : 'reset')} className="mt-4 w-full text-center text-sm text-zinc-400">
-          {mode === 'reset' ? 'Volver a iniciar sesión' : '¿Has olvidado tu contraseña?'}
+        {mode === 'phone' ? (
+          <p className="mt-4 text-center text-sm text-zinc-400">
+            ¿Aún no has reservado?{' '}
+            <Link to="/reservar" className="font-semibold text-accent">
+              Reserva tu cita
+            </Link>
+          </p>
+        ) : null}
+        <button onClick={() => { setErr(null); setInfo(null); setMode(mode === 'phone' ? 'login' : mode === 'login' ? 'phone' : 'login') }} className="mt-3 w-full text-center text-sm text-zinc-500">
+          {mode === 'phone' ? 'Entrar con email' : mode === 'login' ? 'Entrar con teléfono' : 'Volver a iniciar sesión'}
         </button>
+        {mode === 'login' && (
+          <button onClick={() => setMode('reset')} className="mt-2 w-full text-center text-sm text-zinc-500">
+            ¿Has olvidado tu contraseña?
+          </button>
+        )}
       </div>
     </div>
   )
